@@ -146,7 +146,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: xixihhhh/taskproof@84d4ef59861f6906ea37aae273257596b725344a
+      - uses: xixihhhh/taskproof@3bb494c335e1b3f8aedf169eebce89e30474c702
         id: proof
         with:
           task: examples/cart/task.yaml
