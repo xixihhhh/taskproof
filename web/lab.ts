@@ -170,8 +170,8 @@ function artifacts() {
     <ol>${task.guide.map(g=>`<li>${safe(g.copy[guideLang])} <code>${safe(g.anchor)}</code></li>`).join('')}</ol>
     <p>${tr(guideLang)('Grading uses the saved outcome. Other valid routes count.','系统根据保存的结果判分，其他正确路径同样有效。')}</p></article>`
   if(section==='walkthrough') return `<article class="document"><div class="row"><h2>ScreenForge</h2>${download('sf','solution.sforge.json')}</div>
-    <p>${t('Editable 1280 × 720 camera and key plan. Attach your own recording before rendering.','可编辑的 1280 × 720 镜头与按键计划。请先绑定录屏再渲染。')}</p>
-    <pre>${safe(JSON.stringify(walkthrough(task),null,2))}</pre></article>`
+    <p>${t('Edit the camera, captions and source masks. Attach a matching recording before rendering.','可编辑镜头、字幕和遮挡区域。渲染前请绑定对应录屏。')}</p>
+    <pre>${safe(JSON.stringify(walkthrough(task,report),null,2))}</pre></article>`
   if(section==='regression') return report?`<article class="document"><div class="row"><h2>${badge(report.status)} ${safe(report.task)}</h2><div class="btns">${download('json','JSON')}${download('xml','JUnit')}</div></div>
     <p>${t('Current browser run','当前浏览器运行记录')} · ${label(release)}</p><pre>${safe(JSON.stringify(report,null,2))}</pre></article>`:
     `<article class="document"><h2>${t('No completed run yet','还没有完成的练习')}</h2><button class="btn dark" data-do="replay">${t('Run example','运行示范')}</button></article>`
@@ -198,7 +198,7 @@ function render() {
    ${artifacts()}
    <div class="scope"><span>${icon('dot')}${persistent?t('Browser storage · isolated practice','浏览器本地存储 · 隔离练习'):t('Storage unavailable · memory only','存储不可用 · 仅运行在内存中')}</span>
     <span>${t('No external delivery','不会对外发送')}</span></div>
-   ${staticInfo(lang,standalone)}
+   ${staticInfo(lang,standalone,document.documentElement.dataset.base==='../'?'../':'./')}
    ${dialog()}`
   const modal=root.querySelector<HTMLDialogElement>('dialog')
   if (modal) {
@@ -276,7 +276,7 @@ async function dispatch(id:string) {
     case 'practice': case 'guide': case 'regression': case 'walkthrough': case 'artifacts': section=id; break
     case 'guide-lang': guideLang=guideLang==='en'?'zh':'en'; break
     case 'md': download('guide.'+guideLang+'.md',guideMarkdown(task,guideLang),'text/markdown'); return
-    case 'sf': download('solution.sforge.json',JSON.stringify(walkthrough(task),null,2),'application/json'); return
+    case 'sf': download('solution.sforge.json',JSON.stringify(walkthrough(task,report),null,2),'application/json'); return
     case 'json': if(report) download('regression.json',JSON.stringify(report,null,2),'application/json'); return
     case 'xml': if(report) download('regression.junit.xml',junit(report),'application/xml'); return
   }

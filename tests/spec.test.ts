@@ -87,7 +87,7 @@ test('locator changes name the exact guide step',()=>{
 test('business checks invalidate grading independently of text',()=>{
   const plan=diffTasks(task,change(t=>t.goal[0]!.equals='editor'))
   expect(plan.categories).toEqual(['business'])
-  expect(plan.rebuild).toEqual(['practice','regression'])
+  expect(plan.rebuild).toEqual(['practice','regression','walkthrough'])
 })
 test('output filtering produces a minimal list',()=>{
   const previous=change(t=>t.outputs=['guide'])
@@ -99,7 +99,7 @@ test('two runs isolate a real persisted role change',async()=>{
   const b=await runExample(task,'buggy-release')
   const plan=diffReports(a,b)
   expect(plan.changes).toContainEqual({path:'steps.2.role_after_reload',category:'business',before:'viewer',after:'admin'})
-  expect(plan.rebuild).toEqual(['practice','regression'])
+  expect(plan.rebuild).toEqual(['practice','regression','walkthrough'])
   expect(()=>diffReports(a,{...b,task:'other'})).toThrow('same task')
 })
 test('observed locator and style differences do not invalidate business rules',async()=>{

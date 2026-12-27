@@ -34,11 +34,11 @@ export const headings=(lang:Lang)=>{
 }
 export function pageHeader(lang: Lang, standalone: boolean) {
   const t=tr(lang)
-  return '<header class="nav"><div class="brand">'+logo+'TaskProof<small>v0.2.0</small></div><nav>'+
+  return '<header class="nav"><div class="brand">'+logo+'TaskProof<small>v0.3.0</small></div><nav>'+
     '<button data-do="language" id="language" lang="'+t('zh-CN','en')+'">'+t('中文','English')+'</button>'+
     (standalone?'':'<a href="'+repo+'" target="_blank" rel="noopener">GitHub '+icon('launch')+'</a>')+'</nav></header>'
 }
-export function staticInfo(lang:Lang, standalone=false) {
+export function staticInfo(lang:Lang, standalone=false, base=lang==='zh'?'../':'./') {
   const t=tr(lang)
   return '<section class="notes"><div><h2>'+t('One task, four outputs','一个任务，四种交付')+'</h2><p>'+
     t('TaskProof turns one task.yaml into a resettable exercise, a state-graded regression report, a bilingual guide and an editable ScreenForge camera plan. Humans and AI agents can take different routes to the same business outcome.',
@@ -46,7 +46,7 @@ export function staticInfo(lang:Lang, standalone=false) {
     '</p></div><div><h2>'+t('What this proves','练习的验证范围')+'</h2><p>'+
     t('This browser runs bounded local examples and reads their saved data. No real mail is sent. The CLI replays in SQLite. Neither mode certifies an external product. A walkthrough is a plan and needs your own recording.',
       '浏览器只运行本地样板并回读保存的数据，不会发送邮件。命令行在 SQLite 中重放。两种模式都不能证明外部产品已经通过。演示工程需要另配录屏。')+'</p></div></section>'+
-    (standalone?'':'<footer><a href="'+repo+'/blob/main/examples/team-console/task.yaml">task.yaml '+icon('launch')+'</a><a href="'+repo+'/blob/main/README'+t('','.zh-CN')+'.md">'+t('Documentation','使用文档')+'</a><a href="'+repo+'/releases/tag/v0.2.0">'+t('Download CLI','下载命令行工具')+'</a><a href="'+repo+'/blob/main/LICENSE">MIT</a></footer>')
+    (standalone?'':'<footer><a href="'+base+'embed.html'+t('#en','#zh')+'">'+t('Try the payment challenge','挑战支付防重扣')+'</a><a href="'+repo+'/blob/main/examples/team-console/task.yaml">task.yaml '+icon('launch')+'</a><a href="'+repo+'/blob/main/README'+t('','.zh-CN')+'.md">'+t('Documentation','使用文档')+'</a><a href="'+repo+'/releases/tag/v0.3.0">'+t('Download CLI','下载命令行工具')+'</a><a href="'+repo+'/blob/main/LICENSE">MIT</a></footer>')
 }
 export function noScriptPage(lang:Lang) {
   const t=tr(lang)

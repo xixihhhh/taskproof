@@ -1,3 +1,18 @@
+# TaskProof v0.3.0 · 2026-12-27
+
+[Try the payment exercise](https://xixihhhh.github.io/taskproof/embed.html#en) · [中文实训](https://xixihhhh.github.io/taskproof/embed.html#zh)
+
+- `taskproof build --embed` creates a standalone evidence challenge, a script-free SVG preview and a sandboxed iframe snippet.
+- `taskproof build --walkthrough` turns adapter observations into a ScreenForge 0.3+ camera plan with failure zooms, expected and observed values, and source-space masks. Attach a matching recording.
+- Two new SQLite fixtures cover duplicate webhook charges and cross-tenant reads and writes. Try Chrome controls, compensating operations and incomplete evidence.
+
+Use Node.js 22.15+ or 24 LTS. Verify `taskproof-0.3.0.tgz` against `SHA256SUMS` before installing.
+
+```sh
+npm install -g ./taskproof-0.3.0.tgz
+taskproof build --embed --walkthrough --out lab
+```
+
 # TaskProof v0.2.0 · 2026-12-27
 
 Give TaskProof one reviewed local adapter and a task. Run the same assignment in CI, a terminal or an MCP session.

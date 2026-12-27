@@ -8,6 +8,9 @@ export type EventInvariant = { id: string; events: string[]; field?: never; equa
 export type Step = { anchor: string; selector: string; copy: Text; focus: [number, number]; keys?: string[] }
 export type Output = 'practice' | 'regression' | 'guide' | 'walkthrough'
 
+export type SourceMask = { field: string; x: number; y: number; width: number; height: number }
+export type Capture = { width: number; height: number; masks: SourceMask[] }
+
 export type Task = {
   schemaVersion: 'taskproof.task.v1'
   id: string
@@ -22,6 +25,7 @@ export type Task = {
   guide: Step[]
   outputs: Output[]
   style?: Record<string, Scalar>
+  capture?: Capture
 }
 
 /** Regression-only authors can omit host metadata and tutorial fields. */

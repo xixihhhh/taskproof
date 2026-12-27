@@ -2,10 +2,54 @@
 
 **Two green toasts. Only one passes.** Invite a viewer in two releases of a real local team console. Both say it worked. One stores an administrator.
 
-[Try the lab](https://xixihhhh.github.io/taskproof/) · [简体中文](README.zh-CN.md) · [Task schema](src/spec/task.schema.json) · [Adapter SDK](#bring-your-own-app) · [Agent Skill](skills/taskproof/SKILL.md) · [Release](https://github.com/xixihhhh/taskproof/releases/tag/v0.2.0)
+[Try the lab](https://xixihhhh.github.io/taskproof/) · [简体中文](README.zh-CN.md) · [Task schema](src/spec/task.schema.json) · [Adapter SDK](#bring-your-own-app) · [Agent Skill](skills/taskproof/SKILL.md) · [Release](https://github.com/xixihhhh/taskproof/releases/tag/v0.3.0)
 
 [![CI](https://github.com/xixihhhh/taskproof/actions/workflows/ci.yml/badge.svg)](https://github.com/xixihhhh/taskproof/actions/workflows/ci.yml)
 [![Security](https://github.com/xixihhhh/taskproof/actions/workflows/security.yml/badge.svg)](https://github.com/xixihhhh/taskproof/actions/workflows/security.yml)
+
+[![Open the payment challenge. One charge was expected, two were recorded.](docs/embed-preview.svg)](https://xixihhhh.github.io/taskproof/embed.html#en)
+
+## Embed the challenge
+
+[Try both payment cases](https://xixihhhh.github.io/taskproof/embed.html#en). Submit an order, retry the same webhook and decide whether the saved ledger supports the confirmation. This self-contained exercise replays recorded evidence. It has no payment connection.
+
+```sh
+taskproof build --embed --walkthrough --out lab
+```
+
+Publish `lab/embed.html` and `lab/embed-preview.svg`. Keep raw regression reports and fixtures private. Copy the snippet printed by the command, use `lab/iframe.html` or open the hosted card's **Embed this exercise** panel. For a README use a normal linked image. Replace the example URL with your own hosted file.
+
+```html
+<iframe src="https://xixihhhh.github.io/taskproof/embed.html#en" title="One order, one charge"
+  width="100%" height="624" sandbox="allow-scripts" loading="lazy"
+  referrerpolicy="no-referrer" style="border:0"></iframe>
+```
+
+```md
+[![Try this exercise](embed-preview.svg)](https://xixihhhh.github.io/taskproof/embed.html#en)
+```
+
+The default Team Console build includes a second, faulty case. An explicit release, user-selected task or external adapter produces only the requested run. The preview shows the first observed result. The grade and answers live inside the card, so use it for practice and keep authoritative evaluation on the host.
+
+## Build from a real adapter
+
+From a checkout or extracted release, run the two [payment](examples/payment-idempotency/) and [workspace isolation](examples/rbac-tenant-isolation/) templates. Each faulty build deliberately exits 1 **after** writing its files.
+
+```sh
+taskproof build examples/payment-idempotency/task.yaml \
+  --adapter examples/payment-idempotency/adapter.mjs \
+  --release buggy-release --embed --walkthrough --out payment
+
+taskproof build examples/rbac-tenant-isolation/task.yaml \
+  --adapter examples/rbac-tenant-isolation/adapter.mjs \
+  --release buggy-release --embed --walkthrough --out workspaces
+```
+
+For each adapter, `fixed-release` should pass, `missing-evidence` returns 2, and `rollback` catches a transient violation even when the balance or workspace was restored. A new read-only SQLite connection checks each committed snapshot and the ordered event log. No commercial payment or tenant system is contacted.
+
+`--walkthrough` emits `solution.sforge.json` for [ScreenForge 0.3+](https://github.com/xixihhhh/screenforge) even for regression-only tasks. The compiler reads actual actions and evidence IDs from the run. Pass `--actions path.json` for an alternate route. Failure shots use a tighter spring zoom, captions compare expected and observed values, and `capture.masks` cover source regions before zoom. [See the media contract](src/spec/README.md#media-timeline). Attach your own matching video. Always review mask coverage and public files before publishing.
+
+In a checkout with Chrome and development dependencies installed, prefix the builds with `TASKPROOF_BROWSER=chrome` to click real controls, measure their centers, check configured source masks against marked fields and read the rendered receipt. Without it, the two adapters drive the same SQLite services directly and use authored guide positions.
 
 [![30 seconds in the real lab. Inspect a wrong role, switch releases, import CSV and open the four outputs.](docs/assets/demo.gif)](https://xixihhhh.github.io/taskproof/)
 
@@ -18,7 +62,7 @@ Open the [browser lab](https://xixihhhh.github.io/taskproof/). Click **Fixed rel
 Run all eight built-in cases without a model, API key or checkout. Use Node.js 22.15+ or 24 LTS. First installation requires network access.
 
 ```sh
-npx -y --package https://github.com/xixihhhh/taskproof/releases/download/v0.2.0/taskproof-0.2.0.tgz taskproof demo
+npx -y --package https://github.com/xixihhhh/taskproof/releases/download/v0.3.0/taskproof-0.3.0.tgz taskproof demo
 ```
 
 The demo checks its expected failures. A normal test against the faulty release exits 1 and explains the discrepancy.
@@ -30,7 +74,7 @@ role_after_reload: expected "viewer", got "admin" (step 2, E0003)
 ## Install and build
 
 ```sh
-npm install -g https://github.com/xixihhhh/taskproof/releases/download/v0.2.0/taskproof-0.2.0.tgz
+npm install -g https://github.com/xixihhhh/taskproof/releases/download/v0.3.0/taskproof-0.3.0.tgz
 taskproof --version
 taskproof init
 taskproof test task.yaml
@@ -39,7 +83,7 @@ taskproof diff buggy-release fixed-release
 taskproof explain lab/regression.json
 ```
 
-Homebrew users can run `brew install xixihhhh/tap/taskproof` once the [tap](https://github.com/xixihhhh/homebrew-tap) publishes the formula. The release archive is the source of truth for v0.2.0.
+Homebrew users can run `brew install xixihhhh/tap/taskproof` once the [tap](https://github.com/xixihhhh/homebrew-tap) publishes the formula. The release archive is the source of truth for v0.3.0.
 
 | Output | Open it |
 |---|---|
@@ -110,7 +154,7 @@ An adapter exports `createAdapter({task, release, gradeEvidence})`, or a named `
 | `grade(task, history)` | Use the injected `gradeEvidence` or match its verdict and findings. |
 | Optional `beforeGrade()`, `close()` | Reload or wait for writes before the last read, then release resources on success or failure. |
 
-All hooks may be asynchronous. The CLI allows 15 seconds per operation and 30 seconds for cleanup. In the SDK, use `loadAdapter(file, task, release)`, `new Session(task, adapter)`, `replay` or `compile`. Close a directly loaded adapter in `finally`. A custom practice page needs an SDK renderer. CLI builds reject unsupported practice output before executing the module.
+All hooks may be asynchronous. The CLI allows 15 seconds per operation and 30 seconds for cleanup. In the SDK, use `loadAdapter(file, task, release)`, `new Session(task, adapter)`, `replay` or `compile`. Close a directly loaded adapter in `finally`. A custom practice page needs an SDK renderer. CLI builds reject unsupported practice output before loading the module. Explicit `--embed` or `--walkthrough` builds omit the external practice page while keeping the portable outputs.
 
 `adapter-check` runs five controls on separate instances and checks deterministic resets within each. The reference must pass. Suppressing writes, restoring the initial snapshot at submission, and omitting the final step must fail. Hiding the first evidence field must yield unverified. It exits 0 only when all checks agree. These are host-injected controls. For an optional final step or other valid shortcuts, define your own cases with `runAdapterConformance`.
 
@@ -123,7 +167,7 @@ All hooks may be asynchronous. The CLI allows 15 seconds per operation and 30 se
 
 ### Protocol
 
-- [JSON Schema 2020-12](src/spec/task.schema.json) defines `taskproof.task.v1`. Guide, practice and walkthrough output require bilingual steps and matching anchors.
+- [JSON Schema 2020-12](src/spec/task.schema.json) defines `taskproof.task.v1`. Guide, practice and walkthrough outputs declared in YAML require bilingual steps and matching anchors. The `--walkthrough` flag also supports minimal regression files.
 - Snapshot rules compare observed JSON values. Goals apply on submission. Invariants and required fields apply at each read. Use null for a known absent value.
 - `events: [role.admin]` forbids that event anywhere in the attempt. Return `observedEvents: [{seq: 1, type: 'role.admin'}, {seq: 2, type: 'role.viewer'}]` from `observe()`. Start with an explicit empty array. Missing, rewritten, truncated or gapped logs prevent a pass. A recorded violation takes priority. See the [format notes](src/spec/README.md).
 
@@ -157,7 +201,7 @@ The [composite action](action.yml) runs a bundled CLI. Optional `release` defaul
 
 ### Agent interface
 
-Use Node 22.15+ or 24 LTS. Verify [taskproof-0.2.0.tgz](https://github.com/xixihhhh/taskproof/releases/download/v0.2.0/taskproof-0.2.0.tgz) against [SHA256SUMS](https://github.com/xixihhhh/taskproof/releases/download/v0.2.0/SHA256SUMS) before installing. Configure the client to launch `taskproof` with arguments `["mcp"]` over stdio. The [server metadata](server.json) links to these manual installation instructions. Only the host may add a reviewed task and `--adapter` at launch. External actions accept the input keys and scalar types shown by their registered reference actions. The stdio server supports the 2025-11-25 initialization handshake and five tools. See the [Skill](skills/taskproof/SKILL.md) for arguments and pinned launch instructions. A new process starts a new attempt.
+Use Node 22.15+ or 24 LTS. Verify [taskproof-0.3.0.tgz](https://github.com/xixihhhh/taskproof/releases/download/v0.3.0/taskproof-0.3.0.tgz) against [SHA256SUMS](https://github.com/xixihhhh/taskproof/releases/download/v0.3.0/SHA256SUMS) before installing. Configure the client to launch `taskproof` with arguments `["mcp"]` over stdio. The [server metadata](server.json) links to these manual installation instructions. Only the host may add a reviewed task and `--adapter` at launch. External actions accept the input keys and scalar types shown by their registered reference actions. The stdio server supports the 2025-11-25 initialization handshake and five tools. See the [Skill](skills/taskproof/SKILL.md) for arguments and pinned launch instructions. A new process starts a new attempt.
 
 | Tool | Scope |
 |---|---|

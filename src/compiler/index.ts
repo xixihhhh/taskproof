@@ -1,9 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { explain, replay, type TaskAdapter } from '../core/runtime.js'
-import type { Task } from '../spec/types.js'
+import { explain, replay, type TaskAdapter, type Report } from '../core/runtime.js'
+import type { Task, Action } from '../spec/types.js'
 import { escapeHtml, guideMarkdown, reportMarkdown, junit, walkthrough } from './artifacts.js'
+import { embedHtml, iframeSnippet, previewSvg } from './embed.js'
 export * from './artifacts.js'
+export * from './embed.js'
 
 export function practiceHtml(task: Task, release: string) {
   if (!['team-console','wave-lab'].includes(task.adapter)) throw new Error('Supply a browser renderer for your custom adapter')
@@ -20,11 +22,22 @@ export function practiceHtml(task: Task, release: string) {
     js.replace(/<\\?\/script/gi,'<\\/script')+'</script></body></html>'
 }
 
+export type BuildOptions = {
+  embed?: boolean
+  walkthrough?: boolean
+  actions?: Action[]
+  extraCase?: Report
+  practice?: typeof practiceHtml
+}
+
 export async function compile(task: Task, adapter: TaskAdapter, out: string, release='local',
-  practice: (task: Task, release: string) => string = practiceHtml) {
+  build: BuildOptions | typeof practiceHtml = {}) {
+  const options = typeof build === 'function' ? {practice:build} : build
+  const practice = options.practice ?? practiceHtml
+  if (options.actions?.some(a=>!task.allowedActions.includes(a.type))) throw new Error('Action not allowed')
   // Rendering capability must be established before reset or any side effects.
   const html = task.outputs.includes('practice') ? practice(task,release) : undefined
-  const report = await replay(task,adapter,task.reference,release)
+  const report = await replay(task,adapter,options.actions ?? task.reference,release)
   const files = new Map<string,string>()
   const pretty = (value:unknown)=>JSON.stringify(value,null,2)+'\n'
   if (task.outputs.includes('regression')) {
@@ -36,9 +49,16 @@ export async function compile(task: Task, adapter: TaskAdapter, out: string, rel
     files.set('guide.en.md',guideMarkdown(task,'en'))
     files.set('guide.zh-CN.md',guideMarkdown(task,'zh'))
   }
-  if (task.outputs.includes('walkthrough')) files.set('solution.sforge.json',pretty(walkthrough(task)))
+  if (options.walkthrough || task.outputs.includes('walkthrough'))
+    files.set('solution.sforge.json',pretty(walkthrough(task,report)))
+  if (options.embed) {
+    files.set('embed.html',embedHtml(task,options.extraCase ? [report,options.extraCase] : [report]))
+    files.set('embed-preview.svg',previewSvg(task,report))
+    files.set('iframe.html',iframeSnippet(task)+'\n')
+  }
   if (html !== undefined) files.set('practice.html',html)
   mkdirSync(out,{recursive:true})
   for (const [name,data] of files) writeFileSync(join(out,name),data)
-  return { report, files:[...files.keys()], explanation:explain(report) }
+  return { report, files:[...files.keys()], explanation:explain(report),
+    ...(options.embed ? {iframe:iframeSnippet(task)} : {}) }
 }

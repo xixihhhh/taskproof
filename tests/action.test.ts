@@ -54,6 +54,13 @@ test.each([
   expect(result.markdown).toContain('| '+[Number(code===0),Number(code===1),Number(code===2),3].join(' | ')+' |')
 })
 
+test.each(['payment-idempotency','rbac-tenant-isolation'])('%s works in the restricted action process',name=>{
+  const run=(release:string) => invoke('examples/'+name+'/task.yaml','examples/'+name+'/adapter.mjs',release)
+  expect(run('fixed-release').code).toBe(0)
+  expect(run('buggy-release').code).toBe(1)
+  expect(run('missing-evidence').code).toBe(2)
+})
+
 test('a PR can grade a built-in task but cannot execute workspace adapters',()=>{
   const path='examples/team-console/task.yaml'
   expect(invoke(path,'','buggy-release','pull_request')).toMatchObject({status:'failed',code:1})

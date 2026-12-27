@@ -3,10 +3,10 @@
   "name": "io.github.xixihhhh/taskproof",
   "title": "TaskProof",
   "description": "Practice app tasks over stdio and grade saved state, forbidden events and missing evidence.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "repository": {
     "url": "https://github.com/xixihhhh/taskproof",
     "source": "github"
   },
-  "websiteUrl": "https://github.com/xixihhhh/taskproof/blob/v0.2.0/README.md#agent-interface"
+  "websiteUrl": "https://github.com/xixihhhh/taskproof/blob/v0.3.0/README.md#agent-interface"
 }

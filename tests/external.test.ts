@@ -22,7 +22,7 @@ async function example(name:string) {
   return {task,create,run}
 }
 
-for (const name of ['cart','http-sqlite-app','voice-bargein']) {
+for (const name of ['cart','http-sqlite-app','voice-bargein','payment-idempotency','rbac-tenant-isolation']) {
   test(name+' replays three grades and five controls, 20 times per control',async()=>{
     const {task,create,run}=await example(name)
     const cases=await checkAdapter(task,create,20)

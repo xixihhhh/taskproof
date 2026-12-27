@@ -2,7 +2,51 @@
 
 **两个绿色成功提示，只有一个真通过。** 在本地协作台邀请一位只读成员。两个版本都显示成功，旧版却把用户存成了管理员。TaskProof 重新读出已保存的角色，指出发生错误的步骤和证据编号。
 
-[打开中文实训台](https://xixihhhh.github.io/taskproof/zh/) · [English](README.md) · [任务规范](src/spec/task.schema.json) · [适配器示例](#接入自己的产品) · [Agent Skill](skills/taskproof/SKILL.md) · [下载 v0.2.0](https://github.com/xixihhhh/taskproof/releases/tag/v0.2.0)
+[打开中文实训台](https://xixihhhh.github.io/taskproof/zh/) · [English](README.md) · [任务规范](src/spec/task.schema.json) · [适配器示例](#接入自己的产品) · [Agent Skill](skills/taskproof/SKILL.md) · [下载 v0.3.0](https://github.com/xixihhhh/taskproof/releases/tag/v0.3.0)
+
+[![点击体验支付实训。预期只扣款一次，实际账本记录两次。](docs/embed-preview.svg)](https://xixihhhh.github.io/taskproof/embed.html#zh)
+
+## 嵌入实训卡片
+
+[打开支付实训](https://xixihhhh.github.io/taskproof/embed.html#zh)，提交订单，重投同一条 Webhook，再查看账本。两个版本都显示「已下单成功」，你要判断哪一次操作真的通过。卡片只重放已记录的证据，不连接支付渠道。
+
+```sh
+taskproof build --embed --walkthrough --out lab
+```
+
+将 `lab/embed.html` 与 `lab/embed-preview.svg` 上传到文档站。终端会打印 iframe 代码，`lab/iframe.html` 也能直接复制。打开线上卡片，展开「嵌入这个练习」即可复制当前站点的地址。README 使用可点击的静态图片。请将下例网址换成自己部署的文件地址。
+
+```html
+<iframe src="https://xixihhhh.github.io/taskproof/embed.html#zh" title="同一笔订单只扣一次款"
+  width="100%" height="624" sandbox="allow-scripts" loading="lazy"
+  referrerpolicy="no-referrer" style="border:0"></iframe>
+```
+
+```md
+[![点击练习](embed-preview.svg)](https://xixihhhh.github.io/taskproof/embed.html#zh)
+```
+
+不指定任务时，默认的协作台卡片会附带一个故障版本，预览图展示第一轮结果。指定版本、任务文件或外部适配器时，只运行选定场景。答案随卡片分发，正式评测应使用宿主判分。请勿直接公开原始回归报告和数据。
+
+## 用真实运行生成演练工程
+
+在源码目录或解压后的发行包目录内执行。下面两条命令都故意演示错误版本，写入文件后返回 1。
+
+```sh
+taskproof build examples/payment-idempotency/task.yaml \
+  --adapter examples/payment-idempotency/adapter.mjs \
+  --release buggy-release --embed --walkthrough --out payment
+
+taskproof build examples/rbac-tenant-isolation/task.yaml \
+  --adapter examples/rbac-tenant-isolation/adapter.mjs \
+  --release buggy-release --embed --walkthrough --out workspaces
+```
+
+[支付模板](examples/payment-idempotency/) 对比同一商户、同一事件重复送达时的扣款次数和金额。[租户模板](examples/rbac-tenant-isolation/) 让两个工作区使用相同记录编号，在保存和刷新后分别检查越权写入和读取。每次观察都打开独立的只读 SQLite 连接。`fixed-release` 应通过，`missing-evidence` 返回 2，`rollback` 即使恢复余额或记录也会留下违规事件。全部使用隔离的合成数据。
+
+`--walkthrough` 可为最小回归任务生成适配 [ScreenForge 0.3+](https://github.com/xixihhhh/screenforge) 的 `solution.sforge.json`。工程按实际动作和证据编号编排，可用 `--actions path.json` 选择其他路径。发生违规时会自动拉近对应控件，字幕对比预期和实际值。`capture.masks` 在变焦前遮挡源画面，详情见[工程规范](src/spec/README.md#media-timeline)。需要自行绑定匹配的录屏，发布前应复核遮挡范围和公开文件。
+
+源码目录安装开发依赖和 Chrome 后，可在命令前加 `TASKPROOF_BROWSER=chrome`，真实点击控件、读取页面提示并核验标记字段的遮挡范围。默认直接调用相同的 SQLite 服务，镜头使用任务中预设的位置。
 
 [![真实 Chrome 操作演示，切换错误与修复版本、批量导入并检查四类产物](docs/assets/demo.gif)](https://xixihhhh.github.io/taskproof/zh/)
 
@@ -15,7 +59,7 @@
 在本机使用 Node.js 22.15 以上版本或 24 LTS。第一次下载需要网络，运行样例不需要模型或密钥。
 
 ```sh
-npx -y --package https://github.com/xixihhhh/taskproof/releases/download/v0.2.0/taskproof-0.2.0.tgz taskproof demo
+npx -y --package https://github.com/xixihhhh/taskproof/releases/download/v0.3.0/taskproof-0.3.0.tgz taskproof demo
 ```
 
 演示检查八组预期结果，包含应当失败的样本。单独测试错误版本会退出 1 并输出具体差异。
@@ -27,7 +71,7 @@ role_after_reload: expected "viewer", got "admin" (step 2, E0003)
 ## 安装与编译
 
 ```sh
-npm install -g https://github.com/xixihhhh/taskproof/releases/download/v0.2.0/taskproof-0.2.0.tgz
+npm install -g https://github.com/xixihhhh/taskproof/releases/download/v0.3.0/taskproof-0.3.0.tgz
 taskproof --version
 taskproof init
 taskproof test task.yaml
@@ -107,11 +151,11 @@ reference: [{type: add}, {type: add}]
 | `grade(task, history)` | 直接用传入的 `gradeEvidence`，或返回与内核一致的判分和差异 |
 | 可选 `beforeGrade()`、`close()` | 提交前重载或等待写入完成，结束时释放资源 |
 
-方法可以异步执行。CLI每次调用限时15秒，清理限时30秒。SDK可通过 `loadAdapter(file, task, release)` 加载模块，交给 `Session`、`replay` 或 `compile`，最后在 `finally` 中调用 `close()`。自定义练习页需要通过SDK传入HTML渲染函数，CLI遇到此类输出会在加载模块前提示。
+方法可以异步执行。CLI每次调用限时15秒，清理限时30秒。SDK可通过 `loadAdapter(file, task, release)` 加载模块，交给 `Session`、`replay` 或 `compile`，最后在 `finally` 中调用 `close()`。自定义练习页需要通过SDK传入HTML渲染函数。CLI默认会在加载模块前提示。显式使用 `--embed` 或 `--walkthrough` 时会跳过外部练习页并保留可移植产物。
 
 `adapter-check` 对五组场景分别重复回放。正常路线应通过，假装保存、提交前恢复初态、少做最后一步都应失败，去掉首个证据字段应返回未证实。只有五组结果都符合预期且重复结果一致，命令才退出0。这些对照由宿主模拟。若最后一步可省略，或有其他合法路线，可用 `runAdapterConformance` 自定义对照。
 
-### 两个可运行的案例
+### 更多可运行的案例
 
 - [HTTP和SQLite](examples/http-sqlite-app/) 支持直接请求或真Chrome点击。页面总是提示成功，独立只读连接查实际数量，数据库触发器留下结账后撤销的记录。
 - [语音中断](examples/voice-bargein/) 对比模拟终端的播放游标、会话历史和独立订单账本。故障版重复提交再冲销，最终订单数仍为1。
@@ -120,7 +164,7 @@ reference: [{type: add}, {type: add}]
 
 - `goal` 在提交时核对，普通 `invariants` 和 `evidence` 在每个观察点核对。明确知道某值不存在时可返回 null，观察不到时省略该字段。
 - `events: [role.admin]` 禁止整轮中出现提权事件。在 `observe()` 的结果中返回 `observedEvents: [{seq: 1, type: 'role.admin'}, {seq: 2, type: 'role.viewer'}]`。没有事件时明确返回空数组。日志缺失、跳号、截断或改写都无法通过，已观察到的违规优先判失败。
-- 指南、练习页和演示工程仍需双语步骤及对应的动作锚点。详见[协议说明](src/spec/README.md)和[JSON Schema](src/spec/task.schema.json)。
+- 在 YAML 声明指南、练习页和演示工程时需填写双语步骤和动作锚点。命令行 `--walkthrough` 也能用于最小回归任务。详见[协议说明](src/spec/README.md)和[JSON Schema](src/spec/task.schema.json)。
 
 ## GitHub Action
 
@@ -152,7 +196,7 @@ jobs:
 
 ## Agent 与可信边界
 
-安装前可核对[发布包摘要](https://github.com/xixihhhh/taskproof/releases/download/v0.2.0/SHA256SUMS)。在MCP客户端中选择stdio，启动命令为 `taskproof`，参数为 `["mcp"]`。[服务清单](server.json)指向手动接入说明。外部动作只接受参考路线里登记过的参数名和标量类型。五个工具分别用于读取任务、执行沙盒动作、提交判分、解释失败和比较版本。示例参数见 [Agent Skill](skills/taskproof/SKILL.md)。重新启动进程会创建新练习。
+安装前可核对[发布包摘要](https://github.com/xixihhhh/taskproof/releases/download/v0.3.0/SHA256SUMS)。在MCP客户端中选择stdio，启动命令为 `taskproof`，参数为 `["mcp"]`。[服务清单](server.json)指向手动接入说明。外部动作只接受参考路线里登记过的参数名和标量类型。五个工具分别用于读取任务、执行沙盒动作、提交判分、解释失败和比较版本。示例参数见 [Agent Skill](skills/taskproof/SKILL.md)。重新启动进程会创建新练习。
 
 内置命令行样例每轮使用独立的内存 SQLite 数据库，浏览器使用隔离的本地存储，存储不可用时界面会说明仅使用内存。样板外发队列不会发出真实邮件。网页首次成功缓存后可离线重载，也可直接打开编译出的单文件练习。
 

@@ -26,6 +26,7 @@ The parser fills in version v1, ID `regression`, titles equal to the ID, adapter
 | reference | Demonstration action array with type and optional scalar input object |
 | guide | One entry per reference action, matching its action type in anchor, with selector, bilingual copy, normalized focus and optional keys |
 | outputs | Non-empty subset of practice, regression, guide and walkthrough |
+| capture | Optional source width, height and normalized masks for the recording. See the media timeline below. |
 | style | Optional style tokens. The ScreenForge emitter understands a six-digit hex accent |
 
 ## Observation rules
@@ -40,10 +41,32 @@ The CLI supports 100 actions in a session. The shipped PCM reader expects the ex
 
 ## Incremental plan
 
-`taskproof diff` compares authored inputs or two reports for the same task and adapter. It emits changed values, categories and the ordered subset of selected outputs to revisit. Business predicates affect practice and regression. Fixture, identity and reference-path edits can affect all four products. Style or locator edits require a visual exercise and camera-plan check even when the resulting camera coordinates stay the same. Guide changes spare regression. Newly selected outputs are included.
+`taskproof diff` compares authored inputs or two reports for the same task and adapter. It emits changed values, categories and the ordered subset of selected outputs to revisit. Business predicates affect practice, regression and walkthrough captions. Rebuild any opt-in embeds when their source run changes. Fixture, identity and reference-path edits can affect all four products. Style or locator edits require a visual exercise and camera-plan check even when the resulting camera coordinates stay the same. Guide changes spare regression. Newly selected outputs are included.
 
 For a run diff, optional facts named style and locator are reserved for visual observations. Other observed changes and verdict changes are treated conservatively as business differences. Report snapshots are compared by step. Use the same reference route for both releases. Different-length equivalent solutions can produce different histories while both pass. A diff is a review plan, not proof that a locator resolved in a live external product.
 
 ## Media timeline
 
-The author assigns normalized x/y focus and optional keys to each guide anchor. Plan time advances by 3000 ms per step, plus a final 1000 ms. Every focus gets a click at offset 900 ms. Optional keys start at 1400 ms. The 1280 × 720, 30 fps source is intentionally unbound and syntheticDemo is false. Attach matching media before final export.
+`taskproof build --walkthrough` can emit a project from a minimal regression task. `walkthrough(task, report)` uses the observed history. Calling `walkthrough(task)` without a run creates a guide-only plan. The SDK accepts `compile(task, adapter, dir, release, {embed: true, walkthrough: true, actions})` or the original renderer callback.
+
+Each attempted action gets a click at 900 ms. Named shortcuts start at 1400 ms. Reload and reset receipts can create shots without claiming a click. Shots last at least three seconds and expand for up to four comparison captions, with a final one-second hold. Unverified evidence is marked separately. Positions use `taskproof_capture` on an observation first, then the matching guide focus, previous focus or frame center. An optional measured observation can look like this.
+
+```json
+{"count":2,"taskproof_capture":{"width":1280,"height":720,"focus":[0.72,0.56]}}
+```
+
+Use one consistent frame size in a recording. Author source rectangles as fractions of the full uncropped video, independent of zoom. Every rectangle must fit inside the source. TaskProof emits opaque, full-duration `redactionMasks` before the spring camera crop. Check the mask edges on your own footage. The example browser driver verifies the marked synthetic elements fit their declared masks.
+
+```yaml
+capture:
+  width: 1280
+  height: 720
+  masks:
+    - { field: customer_email, x: 0.12, y: 0.21, width: 0.38, height: 0.08 }
+```
+
+The source defaults to 1280 × 720 at 30 fps. `syntheticDemo` stays false and there is no video path. Attach matching media before rendering. The timeline uses editorial timing, independent of real execution speed.
+
+## Publishing
+
+The card presents up to four selected comparisons with their evidence IDs. Only limited scalar values and reviewed example messages are shown. Raw observation objects and action inputs stay out of the embed. Masked field names and sensitive identifiers suppress values. Always review titles, field names, event names, counts and screenshots. These filters cannot infer every organization's private data. Publish only the reviewed card and preview. Keep the raw regression report local.

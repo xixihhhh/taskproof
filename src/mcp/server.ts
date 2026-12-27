@@ -10,7 +10,7 @@ function exact(obj: Args, names: string[]) {
   if (Object.keys(obj).some(k=>!names.includes(k))) throw new Error('Unsupported argument')
 }
 const empty = { type:'object', properties:{}, additionalProperties:false }
-const info = { name:'taskproof',version:'0.2.0' }
+const info = { name:'taskproof',version:'0.3.0' }
 const legacy = ['2025-11-25','2025-06-18','2025-03-26','2024-11-05']
 
 export function toolsFor(task: Task) {

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Records · Local workspaces</title>
+<style>
+  body{margin:0;background:#f6f6f0;color:#122e29;font:20px system-ui}
+  header{height:16vh;background:#122e29;padding-left:4vw;color:white;display:flex;align-items:center;font-weight:650}
+  span{position:absolute;left:62%;top:6%;font-size:17px}
+  aside{position:absolute;left:4%;top:21%;font-weight:600}
+  h1{position:absolute;left:31%;top:20%;margin:0;font-size:30px}
+  section{position:absolute;left:31%;top:31%;width:58%;height:26%;background:white;border-radius:16px;padding:10px 24px;
+    border:1px solid #d5ded7;overflow:hidden;box-sizing:border-box}
+  button{position:absolute;transform:translate(-50%,-50%);padding:14px 22px;border:1px solid #c0d2cc;
+    background:#fff;color:#144236;border-radius:12px;font:600 19px system-ui}
+  #save-record{top:68%;left:78%;color:white;background:#075f4b}#reload{top:23%;left:83%}
+  output{position:absolute;top:66%;left:31%;color:#075f4b}
+</style>
+<header>Workspace <span data-private="user_email">editor@example.test</span></header>
+<aside data-private="tenant_name">Active workspace</aside>
+<main>
+ <h1>Documents</h1>
+ <button id="reload" data-action="refresh_workspace">Refresh</button>
+ <section id="records" data-private="confidential_records"><p>active / record 7 / revision 0</p></section>
+ <button id="save-record" data-action="save_record">Save record</button>
+ <output aria-live="polite"></output>
+</main></html>

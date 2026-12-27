@@ -49,6 +49,11 @@ jobs:
         if: matrix.node == 24
         run: |
           npm run check:browser
+          mkdir -p .lab/screenforge
+          curl -fsSL --retry 3 --retry-all-errors https://github.com/xixihhhh/screenforge/releases/download/v0.3.0/screenforge-0.3.0.tgz -o .lab/screenforge/sdk.tgz
+          echo 'cb06c37d4fe57fff268990f02e9df686da7bb3d66edfa8f84e26a3386ab8aa52  .lab/screenforge/sdk.tgz' | sha256sum --check
+          tar -xzf .lab/screenforge/sdk.tgz -C .lab/screenforge
+          node scripts/check-screenforge.mjs .lab/screenforge/package/dist/browser-engine.js
           python3 -m venv .lab/venv
           .lab/venv/bin/python -m pip install playwright==1.60.0
           .lab/venv/bin/python scripts/browser_smoke.py

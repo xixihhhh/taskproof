@@ -24,6 +24,10 @@ export function validateTask(value: unknown): Task {
   if (!validator(value)) {
     throw new Error('Invalid task: ' + validator.errors?.slice(0, 5).map(e => e.instancePath+' '+e.message).join(', '))
   }
+  for (const mask of value.capture?.masks ?? []) {
+    if (mask.x + mask.width > 1 + 1e-12 || mask.y + mask.height > 1 + 1e-12)
+      throw new Error('A capture mask must fit inside the source frame')
+  }
   const { goal, invariants, evidence, reference, guide = [], id = 'regression' } = value
   const allowedActions = value.allowedActions ?? [...new Set(reference.map(a => a.type))]
   const rules = [...goal, ...invariants]

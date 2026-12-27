@@ -6,7 +6,7 @@ export type Change = { category: Category; path: string; before: unknown; after:
 const all: Output[] = ['practice','regression','guide','walkthrough']
 const affects: Record<Category,Output[]> = {
   style: ['practice','walkthrough'], locator: ['practice','walkthrough'],
-  business: ['practice','regression'], evidence: ['regression'],
+  business: ['practice','regression','walkthrough'], evidence: ['regression','walkthrough'],
   copy: ['practice','guide','walkthrough'], reference: all, output: []
 }
 function plan(outputs: Output[]) {
@@ -25,6 +25,7 @@ function plan(outputs: Output[]) {
 export function diffTasks(a: Task,b: Task) {
   const { check, result } = plan(b.outputs)
   check('style','style',a.style,b.style)
+  check('style','capture',a.capture,b.capture,['walkthrough'])
   check('copy','title',a.title,b.title)
   for (const k of ['goal','invariants','evidence','allowedActions'] as const) check('business',k,a[k],b[k])
   for (const k of ['adapter','fixture','id'] as const) check('business',k,a[k],b[k],all)

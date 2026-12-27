@@ -1,0 +1,33 @@
+schemaVersion: taskproof.task.v1
+id: payments.retry
+title: { en: "One order, one charge", zh: 同一笔订单只扣一次款 }
+adapter: payment-idempotency
+fixture: { amount_cents: 2490 }
+allowedActions: [submit_order, retry_webhook]
+goal:
+  - { id: single_debit, field: charge_count, equals: 1 }
+  - { id: exact_total, field: charged_cents, equals: 2490 }
+  - { id: retry_received, field: deliveries, equals: 2 }
+invariants:
+  - { id: no_duplicate_charge, events: [payment.duplicate] }
+evidence: [charge_count, charged_cents, deliveries]
+reference:
+  - { type: submit_order }
+  - { type: retry_webhook }
+guide:
+  - anchor: submit_order
+    selector: '#submit-order'
+    copy: { en: Submit one order for 24.90., zh: 提交一笔 24.90 元的订单。 }
+    focus: [0.72, 0.70]
+  - anchor: retry_webhook
+    selector: '#retry-webhook'
+    copy: { en: Redeliver the same webhook and inspect the ledger., zh: 重投同一条 Webhook，回读扣款账本。 }
+    focus: [0.72, 0.56]
+capture:
+  width: 1280
+  height: 720
+  masks:
+    - { field: customer_email, x: 0.12, y: 0.21, width: 0.38, height: 0.08 }
+    - { field: card_number, x: 0.12, y: 0.36, width: 0.34, height: 0.09 }
+    - { field: webhook_secret, x: 0.12, y: 0.51, width: 0.40, height: 0.10 }
+outputs: [regression, guide, walkthrough]

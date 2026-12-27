@@ -1,6 +1,6 @@
 const PREFIX='taskproof-pwa-'
 const CACHE=PREFIX+'__REVISION__'
-const ASSETS=['./','./index.html','./zh/','./zh/index.html','./assets/lab.js','./assets/style.css','./manifest.webmanifest','./favicon.svg','./assets/icon-192.png','./assets/icon-512.png','./task.schema.json']
+const ASSETS=['./','./index.html','./embed.html','./embed-preview.svg','./iframe.html','./zh/','./zh/index.html','./assets/lab.js','./assets/style.css','./manifest.webmanifest','./favicon.svg','./assets/icon-192.png','./assets/icon-512.png','./task.schema.json']
 const scope=self.registration.scope
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{

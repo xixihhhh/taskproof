@@ -6,7 +6,7 @@ import { startApp } from './app.mjs'
 export function createAdapter({ release, gradeEvidence }) {
   if (!['fixed-release','buggy-release','missing-evidence','rollback'].includes(release))
     throw new Error('Unknown basket release')
-  let app, browser, context, page, revision
+  let app, browser, context, page, revision, focus
   async function dispose() {
     try { await context?.close() }
     finally {
@@ -41,6 +41,10 @@ export function createAdapter({ release, gradeEvidence }) {
       const observedEvents = reader.prepare('SELECT seq, type FROM audit ORDER BY seq').all()
       if (row.revision !== revision) return { observedEvents }
       const facts = { count:row.count, checkout:!!row.checkout, revision:row.revision, observedEvents }
+      if (page && focus) {
+        const { width, height } = page.viewportSize()
+        facts.taskproof_capture = { width, height, focus }
+      }
       if (release === 'missing-evidence') delete facts.checkout
       return facts
     } finally { reader.close() }
@@ -50,6 +54,7 @@ export function createAdapter({ release, gradeEvidence }) {
       await dispose()
       app = await startApp(release)
       revision = 0
+      focus = undefined
       if (process.env.TASKPROOF_BROWSER === 'chrome') await openBrowser()
       const initial = read()
       if (initial.count !== 0 || initial.checkout || initial.observedEvents.length) throw new Error('Basket was not reset')
@@ -58,7 +63,11 @@ export function createAdapter({ release, gradeEvidence }) {
       if (type !== 'add') throw new Error('Only add is available')
       const expected = revision + 1
       if (page) {
-        await page.getByTestId('add').click()
+        const button = page.getByTestId('add')
+        const box = await button.boundingBox()
+        const { width, height } = page.viewportSize()
+        focus = box ? [(box.x+box.width/2)/width, (box.y+box.height/2)/height] : undefined
+        await button.click()
         await page.waitForFunction(n => document.querySelector('output').dataset.revision === String(n),expected)
         if (await page.getByTestId('saved').textContent() !== 'Added one item') throw new Error('No receipt')
       } else {

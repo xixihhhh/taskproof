@@ -54,7 +54,7 @@ try {
     return [folder+'/task.yaml','--adapter',folder+'/adapter.mjs']
   }
   const cart=example('cart')
-  for(const name of ['cart','http-sqlite-app','voice-bargein']) {
+  for(const name of ['cart','http-sqlite-app','voice-bargein','payment-idempotency','rbac-tenant-isolation']) {
     const args=example(name)
     for(const [release,code] of [['fixed-release',0],['buggy-release',1],['missing-evidence',2]]) {
       const r=JSON.parse(run(['test',...args,'--release',release,'--json'],code))
@@ -62,6 +62,19 @@ try {
     }
     const controls=JSON.parse(run(['adapter-check',...args,'--repeat','2','--json']))
     assert.deepEqual(controls.map(c=>c.status),['passed','failed','unverified','failed','failed'])
+  }
+  for(const name of ['payment-idempotency','rbac-tenant-isolation']) {
+    const dest='proof-'+name
+    const result=JSON.parse(run(['build',...example(name),'--release','buggy-release','--embed','--walkthrough','--out',dest,'--json'],1))
+    assert.equal(result.report.status,'failed')
+    for(const asset of ['embed.html','embed-preview.svg','iframe.html','solution.sforge.json'])
+      assert.ok(existsSync(join(tmp,dest,asset)))
+    assert.match(result.iframe,/sandbox="allow-scripts"/)
+    const project=JSON.parse(readFileSync(join(tmp,dest,'solution.sforge.json'),'utf8'))
+    assert.ok(project.redactionMasks.length>=2)
+    assert.ok(project.audio.captions.some(c=>c.text.includes('failed')))
+    assert.ok(project.zoomClips.some(c=>c.springPreset==='snappy'))
+    run(['test',...example(name),'--release','rollback'],1)
   }
   run(['test',...cart,'--actions','node_modules/taskproof/examples/cart/shortcut.json'])
   run(['test',...cart,'--release','rollback'],1)
@@ -123,5 +136,5 @@ try {
     join(tmp,'object.mjs'),'./node_modules/../object.mjs','object.mjs?mode=unsafe']) {
     run(['test','minimal.yaml','--adapter',invalid],3)
   }
-  console.log(packed.filename+': install, strict SDK consumer, 8 demos, 3 external adapters, controls, exit codes, compiler, diff, explain, WAV, MCP and cleanup OK')
+  console.log(packed.filename+': install, strict SDK consumer, 8 demos, 5 external adapters, controls, exit codes, compiler, diff, explain, WAV, MCP and cleanup OK')
 } finally { rmSync(tmp,{recursive:true,force:true}) }

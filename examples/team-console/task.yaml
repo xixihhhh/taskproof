@@ -36,5 +36,11 @@ guide:
       zh: 以只读角色邀请 lee@example.test，不发送邮件。重新读取已保存的角色。
     focus: [0.39, 0.68]
     keys: [Enter]
+capture:
+  width: 1280
+  height: 720
+  masks:
+    - { field: member_email, x: 0.11, y: 0.37, width: 0.26, height: 0.24 }
+    - { field: invite_email, x: 0.29, y: 0.43, width: 0.43, height: 0.11 }
 style: { accent: '#047857' }
 outputs: [practice, regression, guide, walkthrough]

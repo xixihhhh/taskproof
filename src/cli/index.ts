@@ -13,7 +13,7 @@ import { loadAdapter } from '../core/adapter-loader.js'
 import { checkAdapter } from '../core/adapter-check.js'
 import { serve } from '../mcp/server.js'
 
-const version='0.2.0'
+const version='0.3.0'
 const examples = { 'team-console':'team-console/task.yaml','wave-lab':'wave-lab/task.yaml','preview':'wave-lab/preview.yaml' }
 const usage = `TaskProof v${version}  ·  Executable practice for humans and AI agents
 Usage: taskproof <command> [task.yaml] [options]
@@ -31,7 +31,9 @@ Usage: taskproof <command> [task.yaml] [options]
   --adapter FILE.mjs                Reviewed local code for test/build/mcp/adapter-check, relative to cwd
   --release NAME                    Host-selected release (default fixed-release)
   --repeat N                        Replays per adapter-check case (2–1000, default 2)
-  --actions FILE                    JSON action array for test
+  --actions FILE                    JSON action array for test or build
+  --embed                           Build a self-contained evidence challenge, preview SVG and iframe
+  --walkthrough                     Build a ScreenForge 0.3+ project from the observed run
   --missing-evidence FIELD          Host-only observation fault for test
   --out DIR                         Output directory (default taskproof-out)
   --json                            Machine-readable result
@@ -96,12 +98,15 @@ export async function main(args=process.argv.slice(2)): Promise<number> {
   const {positionals:[command,first,second,...rest], values:v}=parseArgs({args,allowPositionals:true,options:{
     help:{type:'boolean',short:'h'},version:{type:'boolean',short:'v'},json:{type:'boolean'},
     example:{type:'string'},release:{type:'string'},out:{type:'string',short:'o'},
+    embed:{type:'boolean'},walkthrough:{type:'boolean'},
     actions:{type:'string'},'missing-evidence':{type:'string'},adapter:{type:'string'},repeat:{type:'string'}
   }})
   if (v.version) { console.log(version); return 0 }
   if (!command || v.help) { console.log(usage); return 0 }
   if (rest.length || (second && command!=='diff')) throw new Error('Unexpected arguments')
-  if (command!=='test' && (v.actions || v['missing-evidence'])) throw new Error('Only test accepts action or evidence overrides')
+  if (command!=='build' && (v.embed || v.walkthrough)) throw new Error('Only build accepts --embed and --walkthrough')
+  if (!['test','build'].includes(command) && v.actions) throw new Error('Only test and build accept --actions')
+  if (command!=='test' && v['missing-evidence']) throw new Error('Only test accepts --missing-evidence')
   if (v.adapter !== undefined && (!v.adapter || !first || v.example || !['test','build','mcp','adapter-check'].includes(command)))
     throw new Error('Pass a task file and --adapter FILE.mjs to test, build, mcp or adapter-check')
   if (command!=='adapter-check' && v.repeat !== undefined) throw new Error('Only adapter-check accepts --repeat')
@@ -160,17 +165,27 @@ export async function main(args=process.argv.slice(2)): Promise<number> {
     return exitFor(report)
   }
   if (command!=='build' && command!=='mcp') throw new Error('Unknown command: '+command)
-  if (command==='build' && v.adapter && task.outputs.includes('practice'))
-    throw new Error('External practice needs an SDK browser renderer. Select regression or guide for CLI builds.')
+  if (command==='build' && v.adapter && task.outputs.includes('practice')) {
+    if (!v.embed && !v.walkthrough)
+      throw new Error('External practice needs an SDK browser renderer. Select regression or guide for CLI builds.')
+    // Explicit portable outputs can be built without running an external app in the browser.
+    task.outputs = task.outputs.filter(o=>o!=='practice')
+  }
+  const actions = v.actions ? readActions(v.actions) : undefined
+  if (actions?.some(a=>!task.allowedActions.includes(a.type))) throw new Error('Action not allowed')
   return withApp(task,release,v.adapter,async app => {
     if (command==='mcp') { await serve(task,app.adapter,release,!!v.adapter); return 0 }
     const dir=v.out ?? 'taskproof-out'
-    const result=await compile(task,app.adapter,dir,release)
+    // Only the bundled fixture has a known second release. Never invoke user code twice.
+    const extraCase = v.embed && !first && !v.adapter && !v.release && !actions && task.adapter==='team-console'
+      ? await execute(task,'buggy-release') : undefined
+    const result=await compile(task,app.adapter,dir,release,{embed:v.embed,walkthrough:v.walkthrough,actions,extraCase})
     if ('read' in app && task.outputs.includes('regression')) {
       writeFileSync(join(dir,'result.wav'),app.read().bytes)
       result.files.push('result.wav')
     }
     console.log(v.json ? pretty(result) : result.explanation+'\n'+result.files.map(f=>join(dir,f)).join('\n'))
+    if (!v.json && result.iframe) console.log(result.iframe)
     return exitFor(result.report)
   })
 }

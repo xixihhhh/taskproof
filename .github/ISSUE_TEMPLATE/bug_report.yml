@@ -9,7 +9,7 @@ body:
     id: environment
     attributes:
       label: TaskProof version, OS and Node or browser version
-      placeholder: TaskProof 0.2.0, Ubuntu 24.04, Node 24
+      placeholder: TaskProof 0.3.0, Ubuntu 24.04, Node 24
     validations:
       required: true
   - type: textarea

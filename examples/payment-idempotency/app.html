@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Order 42 · Local checkout</title>
+<style>
+  body{margin:0;background:#f6f6f0;color:#122e29;font:20px system-ui}
+  main{margin:5vh 8vw;background:white;border:1px solid #d5ded7;border-radius:22px;height:84vh;padding:3vh 4vw}
+  h1{margin:0;font-size:32px}h2{position:absolute;left:61vw;top:25vh;font-size:34px}
+  dl{position:absolute;top:18vh;left:13vw;margin:0}
+  dt{color:#567269;font-size:17px;line-height:4vh}dd{margin:1vh 0 5vh;width:31vw;height:5vh;overflow:hidden}
+  button{position:absolute;left:72%;transform:translate(-50%,-50%);width:24vw;padding:17px;border:1px solid #c0d2cc;
+    background:#fff;color:#144236;border-radius:12px;font:600 19px system-ui}
+  #submit-order{top:70%;color:white;background:#075f4b}#retry-webhook{top:56%}
+  output{position:absolute;top:78%;left:60%;color:#075f4b}
+</style>
+<main>
+  <h1>Checkout · Order 42</h1>
+  <dl>
+    <dt>Customer</dt><dd data-private="customer_email">demo@example.test</dd>
+    <dt>Card reference</dt><dd data-private="card_number">TEST CARD • 4242</dd>
+    <dt>Webhook token</dt><dd data-private="webhook_secret">demo-only-no-credentials</dd>
+  </dl>
+  <h2>Order total · 24.90</h2>
+  <button id="submit-order" data-action="submit_order">Submit order</button>
+  <button id="retry-webhook" data-action="retry_webhook">Retry webhook</button>
+  <output aria-live="polite"></output>
+</main></html>

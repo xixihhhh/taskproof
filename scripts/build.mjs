@@ -2,6 +2,9 @@ import { build } from 'esbuild'
 import { mkdirSync,readFileSync,writeFileSync,copyFileSync,chmodSync,existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { parseTask } from '../dist/src/spec/index.js'
+import { replay,gradeEvidence } from '../dist/src/core/runtime.js'
+import { embedHtml,iframeSnippet,previewSvg } from '../dist/src/compiler/embed.js'
+import { createAdapter } from '../examples/payment-idempotency/adapter.mjs'
 import { noScriptPage, headings, repo, site } from '../dist/web/view.js'
 
 const read = f=>readFileSync(f,'utf8')
@@ -17,6 +20,18 @@ copyFileSync('web/style.css','dist/web/style.css')
 for(const file of ['style.css','lab.js']) copyFileSync('dist/web/'+file,'docs/assets/'+file)
 copyFileSync('src/spec/task.schema.json','docs/task.schema.json')
 copyFileSync('web/favicon.svg','docs/favicon.svg')
+// Rebuild the public challenge from two isolated SQLite runs without publishing raw reports.
+const payment=parseTask(read('examples/payment-idempotency/task.yaml'))
+const runs=[]
+for(const release of ['buggy-release','fixed-release']){
+  const adapter=createAdapter({task:payment,release,gradeEvidence})
+  try { runs.push(await replay(payment,adapter,payment.reference,release)) }
+  finally { await adapter.close() }
+}
+if (runs[0].status!=='failed' || runs[1].status!=='passed') throw new Error('Payment controls changed')
+save('embed.html',embedHtml(payment,runs))
+save('embed-preview.svg',previewSvg(payment,runs[0]))
+save('iframe.html',iframeSnippet(payment).replace('src="./embed.html"','src="'+site+'embed.html"')+'\n')
 for(const lang of ['en','zh']){
   const local=lang==='zh'
   const base=local?'../':'./'
@@ -25,7 +40,7 @@ for(const lang of ['en','zh']){
   const {title,description}=headings(lang)
   const graph={'@context':'https://schema.org','@graph':[
     {'@type':'SoftwareApplication','@id':site+'#app',name:'TaskProof',url:canonical,description,
-      applicationCategory:'DeveloperApplication',operatingSystem:'Web, macOS, Windows, Linux',softwareVersion:'0.2.0',
+      applicationCategory:'DeveloperApplication',operatingSystem:'Web, macOS, Windows, Linux',softwareVersion:'0.3.0',
       inLanguage:['en','zh-CN'],image:site+'assets/social-preview.png',offers:{'@type':'Offer',price:0,priceCurrency:'USD'}},
     {'@type':'SoftwareSourceCode','@id':site+'#code',name:'TaskProof',codeRepository:repo,
       programmingLanguage:'TypeScript',license:repo+'/blob/main/LICENSE',targetProduct:{'@id':site+'#app'}}
@@ -79,9 +94,11 @@ save('llms.txt',`# TaskProof
 - [Try the lab](${site})
 - [中文](${site}zh/)
 - [Task schema](${site}task.schema.json)
+- [Two payment exercises](${site}embed.html)
+- [Embed snippet](${site}iframe.html)
 - [Examples](${repo}/tree/main/examples)
 - [Agent skill](${repo}/blob/main/skills/taskproof/SKILL.md)
-- [Release](${repo}/releases/tag/v0.2.0)
+- [Release](${repo}/releases/tag/v0.3.0)
 
 Browser runs are isolated fixtures. A walkthrough plan requires a separate screen recording.
 `)
@@ -92,7 +109,7 @@ save('manifest.webmanifest',JSON.stringify({
 },null,2)+'\n')
 save('.nojekyll','')
 const hash=createHash('sha256').update(read('web/sw.js'))
-for(const f of ['index.html','zh/index.html','assets/lab.js','assets/style.css','task.schema.json','favicon.svg',
+for(const f of ['index.html','zh/index.html','embed.html','embed-preview.svg','iframe.html','assets/lab.js','assets/style.css','task.schema.json','favicon.svg',
   'manifest.webmanifest','assets/icon-192.png','assets/icon-512.png']){
   if(existsSync('docs/'+f)) hash.update(readFileSync('docs/'+f))
 }
