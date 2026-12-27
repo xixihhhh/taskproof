@@ -1,0 +1,99 @@
+import { build } from 'esbuild'
+import { mkdirSync,readFileSync,writeFileSync,copyFileSync,chmodSync,existsSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { parseTask } from '../dist/src/spec/index.js'
+import { noScriptPage, headings, repo, site } from '../dist/web/view.js'
+
+const read = f=>readFileSync(f,'utf8')
+const save = (f,s)=>writeFileSync('docs/'+f,s)
+for(const dir of ['docs/zh','docs/assets','dist/web']) mkdirSync(dir,{recursive:true})
+chmodSync('dist/src/cli/index.js',0o755)
+const [task,...extras]=['team-console/task','wave-lab/task','wave-lab/preview']
+  .map(x=>parseTask(read('examples/'+x+'.yaml')))
+const data=JSON.stringify({task,extras,release:'buggy-release'}).replaceAll('<','\\u003c')
+await build({entryPoints:['web/lab.ts'],bundle:true,platform:'browser',format:'iife',target:'es2022',
+  minify:true,charset:'utf8',outfile:'dist/web/lab.js'})
+copyFileSync('web/style.css','dist/web/style.css')
+for(const file of ['style.css','lab.js']) copyFileSync('dist/web/'+file,'docs/assets/'+file)
+copyFileSync('src/spec/task.schema.json','docs/task.schema.json')
+copyFileSync('web/favicon.svg','docs/favicon.svg')
+for(const lang of ['en','zh']){
+  const local=lang==='zh'
+  const base=local?'../':'./'
+  const path=local?'zh/':''
+  const canonical=site+path
+  const {title,description}=headings(lang)
+  const graph={'@context':'https://schema.org','@graph':[
+    {'@type':'SoftwareApplication','@id':site+'#app',name:'TaskProof',url:canonical,description,
+      applicationCategory:'DeveloperApplication',operatingSystem:'Web, macOS, Windows, Linux',softwareVersion:'0.1.0',
+      inLanguage:['en','zh-CN'],image:site+'assets/social-preview.png',offers:{'@type':'Offer',price:0,priceCurrency:'USD'}},
+    {'@type':'SoftwareSourceCode','@id':site+'#code',name:'TaskProof',codeRepository:repo,
+      programmingLanguage:'TypeScript',license:repo+'/blob/main/LICENSE',targetProduct:{'@id':site+'#app'}}
+  ]}
+  save(path+'index.html',`<!doctype html>
+<html lang="${local?'zh-CN':'en'}" data-base="${base}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F7F5F0">
+<title>${title}</title>
+<meta name="description" content="${description}">
+<link rel="canonical" href="${canonical}">
+<link rel="alternate" hreflang="en" href="${site}">
+<link rel="alternate" hreflang="zh-CN" href="${site}zh/">
+<link rel="alternate" hreflang="x-default" href="${site}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${canonical}">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${description}">
+<meta property="og:image" content="${site}assets/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${site}assets/social-preview.png">
+<link rel="icon" type="image/svg+xml" href="${base}favicon.svg">
+<link rel="apple-touch-icon" href="${base}assets/icon-192.png">
+<link rel="manifest" href="${base}manifest.webmanifest">
+<link rel="stylesheet" href="${base}assets/style.css">
+<script type="application/ld+json">${JSON.stringify(graph)}</script>
+</head>
+<body>
+<main id="lab">${noScriptPage(lang)}</main>
+<script type="application/json" id="task-data">${data}</script>
+<script defer src="${base}assets/lab.js"></script>
+</body></html>
+`)
+}
+save('404.html',`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Not found · TaskProof</title>
+<main><h1>Page not found</h1><a href="${site}">Open TaskProof</a> · <a href="${site}zh/">返回实训台</a></main></html>`)
+save('robots.txt','User-agent: *\nAllow: /taskproof/\nSitemap: '+site+'sitemap.xml\n')
+save('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>${site}</loc></url>
+<url><loc>${site}zh/</loc></url>
+</urlset>\n`)
+save('llms.txt',`# TaskProof
+> Local-first exercises and state-based regression evidence for people and AI agents.
+
+- [Try the lab](${site})
+- [中文](${site}zh/)
+- [Task schema](${site}task.schema.json)
+- [Examples](${repo}/tree/main/examples)
+- [Agent skill](${repo}/blob/main/skills/taskproof/SKILL.md)
+- [Release](${repo}/releases/tag/v0.1.0)
+
+Browser runs are isolated fixtures. A walkthrough plan requires a separate screen recording.
+`)
+save('manifest.webmanifest',JSON.stringify({
+  name:'TaskProof',short_name:'TaskProof',id:'./',start_url:'./',scope:'./',display:'standalone',
+  background_color:'#F7F5F0',theme_color:'#F7F5F0',
+  icons:[192,512].map(n=>({src:'assets/icon-'+n+'.png',sizes:n+'x'+n,type:'image/png'}))
+},null,2)+'\n')
+save('.nojekyll','')
+const hash=createHash('sha256').update(read('web/sw.js'))
+for(const f of ['index.html','zh/index.html','assets/lab.js','assets/style.css','task.schema.json','favicon.svg',
+  'manifest.webmanifest','assets/icon-192.png','assets/icon-512.png']){
+  if(existsSync('docs/'+f)) hash.update(readFileSync('docs/'+f))
+}
+save('sw.js',read('web/sw.js').replace('__REVISION__',hash.digest('hex').slice(0,16)))

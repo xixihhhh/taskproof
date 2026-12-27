@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /taskproof/
+Sitemap: https://xixihhhh.github.io/taskproof/sitemap.xml

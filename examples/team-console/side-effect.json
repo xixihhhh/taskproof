@@ -1,0 +1,11 @@
+[
+  {
+    "type": "import_csv",
+    "input": {
+      "csv": "lee@example.test,viewer"
+    }
+  },
+  {
+    "type": "queue_delivery"
+  }
+]

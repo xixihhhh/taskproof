@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.lab/
+coverage/
+.DS_Store
+*.tgz
+*.tsbuildinfo
+taskproof-out/
+*.sqlite*
+*.log
+
+__pycache__/
+*.pyc

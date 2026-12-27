@@ -1,0 +1,8 @@
+[
+  {
+    "type": "import_csv",
+    "input": {
+      "csv": "email,role\nlee@example.test,viewer"
+    }
+  }
+]

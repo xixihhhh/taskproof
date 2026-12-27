@@ -1,0 +1,10 @@
+[
+  {
+    "type": "quick_export",
+    "input": {
+      "from": 2000,
+      "to": 6000,
+      "muted": true
+    }
+  }
+]

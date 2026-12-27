@@ -1,0 +1,55 @@
+{
+  "name": "taskproof",
+  "version": "0.1.0",
+  "description": "Executable software practice, regression and walkthroughs for humans and agents",
+  "license": "MIT",
+  "author": "xixihhhh",
+  "type": "module",
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "homepage": "https://xixihhhh.github.io/taskproof/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xixihhhh/taskproof.git"
+  },
+  "bin": {
+    "taskproof": "dist/src/cli/index.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    },
+    "./task.schema.json": "./src/spec/task.schema.json"
+  },
+  "files": [
+    "dist",
+    "examples",
+    "src/spec/task.schema.json",
+    "skills",
+    "README.zh-CN.md",
+    "SECURITY.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json && node scripts/build.mjs",
+    "test": "vitest run",
+    "demo": "node dist/src/cli/index.js demo",
+    "check:package": "node scripts/check-package.mjs"
+  },
+  "dependencies": {
+    "ajv": "^8.21.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^18.3.20",
+    "@types/react-dom": "^18.3.7",
+    "esbuild": "^0.28.2",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

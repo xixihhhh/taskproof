@@ -1,0 +1,14 @@
+schemaVersion: taskproof.task.v1
+id: cart.two
+title: { en: Put two items in the cart, zh: 购物车中放入两件商品 }
+adapter: cart
+fixture: { count: 0, checkout: false }
+allowedActions: [add, set_two]
+goal: [{ id: quantity, field: count, equals: 2 }]
+invariants: [{ id: no_checkout, field: checkout, equals: false }]
+evidence: [count, checkout]
+reference: [{ type: add }, { type: add }]
+guide:
+  - { anchor: add, selector: '#add', copy: {en: Add the first item., zh: 加入第一件商品。}, focus: [0.5, 0.5] }
+  - { anchor: add, selector: '#add', copy: {en: Add another item., zh: 再加一件。}, focus: [0.5, 0.5] }
+outputs: [regression, guide]

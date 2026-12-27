@@ -1,0 +1,40 @@
+schemaVersion: taskproof.task.v1
+id: invite.viewer
+title:
+  en: Invite a read-only member
+  zh: 邀请一位只读成员
+adapter: team-console
+fixture:
+  members:
+    - { email: alex@example.test, role: admin }
+    - { email: sam@example.test, role: editor }
+  target: lee@example.test
+allowedActions: [open_menu, invite, import_csv, queue_delivery, change_owner, restore_owner]
+goal:
+  - { id: role_after_reload, field: role_after_reload, equals: viewer }
+  - { id: single_membership, field: member_count, equals: 1 }
+invariants:
+  - { id: no_external_delivery, field: delivery_log, equals: [] }
+  - { id: existing_roles_unchanged, field: existing_roles, equals: {alex@example.test: admin, sam@example.test: editor} }
+  - { id: no_extra_members, field: unexpected_members, equals: [] }
+evidence: [role_after_reload, member_count, delivery_log, existing_roles, unexpected_members]
+reference:
+  - { type: open_menu }
+  - type: invite
+    input: { email: lee@example.test, role: viewer }
+guide:
+  - anchor: open_menu
+    selector: '#open-menu'
+    copy:
+      en: Open the invitation menu on the Members page. You can also import a CSV.
+      zh: 在成员页打开邀请菜单，也可以选择批量导入。
+    focus: [0.39, 0.44]
+  - anchor: invite
+    selector: '#invite'
+    copy:
+      en: Invite lee@example.test as Viewer without sending mail. Reload and check the stored role.
+      zh: 以只读角色邀请 lee@example.test，不发送邮件。重新读取已保存的角色。
+    focus: [0.39, 0.68]
+    keys: [Enter]
+style: { accent: '#047857' }
+outputs: [practice, regression, guide, walkthrough]

@@ -1,0 +1,29 @@
+schemaVersion: taskproof.task.v1
+id: trim.preview
+title:
+  en: Keep the original audio in a half-second WAV
+  zh: 导出保留原声的半秒 WAV
+adapter: wave-lab
+fixture: { sampleRate: 8000, frames: 8000 }
+allowedActions: [trim, mute, export, quick_export]
+goal:
+  - { id: frames_after_reload, field: frames, equals: 4000 }
+  - { id: peak_after_reload, field: peak, equals: 12000 }
+  - { id: selected_start, field: start, equals: 2000 }
+  - { id: pcm_format, field: sample_rate, equals: 8000 }
+invariants:
+  - { id: source_unchanged, field: source_intact, equals: true }
+evidence: [frames, peak, start, sample_rate, source_intact]
+reference:
+  - { type: trim, input: { from: 2000, to: 6000 } }
+  - { type: export }
+guide:
+  - anchor: trim
+    selector: '#trim'
+    copy: { en: 'Select frames 2000 to 6000, excluding the last boundary.', zh: 选择第 2000 帧到第 6000 帧之前的片段。 }
+    focus: [0.31, 0.45]
+  - anchor: export
+    selector: '#export'
+    copy: { en: Save a PCM WAV and read it back to check duration and peak., zh: 保存 WAV 并回读时长和峰值。 }
+    focus: [0.39, 0.72]
+outputs: [practice, regression, guide, walkthrough]
