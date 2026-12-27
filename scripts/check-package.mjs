@@ -85,6 +85,20 @@ try {
     'reference: [{type: add}, {type: add}]'
   ].join('\n'))
   run(['test','minimal.yaml','--adapter',cart[2]])
+  // Compile the installed declaration graph as a downstream NodeNext consumer.
+  // The repository itself uses skipLibCheck and cannot catch broken .d.ts imports.
+  writeFileSync(join(tmp,'consumer.mts'),[
+    "import { loadAdapter, validateTask, replay, type TaskSource, type TaskAdapter } from 'taskproof'",
+    "const spec: TaskSource = {goal:[{id:'saved',field:'count',equals:2}],invariants:[{id:'safe',events:['checkout.started']}],",
+    "  evidence:['count'],reference:[{type:'add'},{type:'add'}]}",
+    "const task=validateTask(spec)",
+    "const adapter: TaskAdapter=await loadAdapter("+JSON.stringify(cart[2])+",task)",
+    "try { if ((await replay(task,adapter)).status!=='passed') throw Error('SDK replay failed') }",
+    "finally { await adapter.close?.() }"
+  ].join('\n'))
+  invoke(process.execPath,[join(process.cwd(),'node_modules/typescript/bin/tsc'),
+    '--module','nodenext','--target','es2022','--strict','--types','node','consumer.mts'])
+  invoke(process.execPath,['consumer.mjs'])
   // Object exports, process isolation, failure cleanup and preflight.
   writeFileSync(join(tmp,'object.mjs'),[
     "import {gradeEvidence} from 'taskproof'",
@@ -109,5 +123,5 @@ try {
     join(tmp,'object.mjs'),'./node_modules/../object.mjs','object.mjs?mode=unsafe']) {
     run(['test','minimal.yaml','--adapter',invalid],3)
   }
-  console.log(packed.filename+': install, 8 demos, 3 external adapters, controls, exit codes, compiler, diff, explain, WAV, MCP and cleanup OK')
+  console.log(packed.filename+': install, strict SDK consumer, 8 demos, 3 external adapters, controls, exit codes, compiler, diff, explain, WAV, MCP and cleanup OK')
 } finally { rmSync(tmp,{recursive:true,force:true}) }

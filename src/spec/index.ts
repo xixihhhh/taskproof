@@ -1,9 +1,11 @@
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { parse } from 'yaml'
-import schema from './task.schema.json' with { type: 'json' }
+import taskSchema from './task.schema.json' with { type: 'json' }
 import type { Action, Task, TaskSource } from './types.js'
 export type * from './types.js'
-export { schema }
+// Re-export the value so TypeScript emits a structural declaration. A bare
+// JSON re-export loses its import attribute in .d.ts and breaks NodeNext users.
+export const schema = taskSchema
 
 const ajv = new Ajv2020({ allErrors: true, allowUnionTypes: true, ownProperties: true })
 const validator = ajv.compile<TaskSource>(schema)
