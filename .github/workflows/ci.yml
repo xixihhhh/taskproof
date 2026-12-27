@@ -14,23 +14,41 @@ jobs:
       matrix:
         node: [22, 24]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
-      - run: git diff --exit-code -- docs
+      - run: git diff --exit-code -- docs action/runtime
       - run: npm test
       - run: npm run demo
       - run: npm run check:package
+      - name: Exercise the local composite on reviewed main
+        if: github.event_name == 'push' && matrix.node == 24
+        uses: ./
+        id: proof
+        with:
+          task: examples/cart/task.yaml
+          adapter: examples/cart/adapter.mjs
+      - name: Verify the composite result and local JUnit
+        if: github.event_name == 'push' && matrix.node == 24
+        env:
+          STATUS: ${{ steps.proof.outputs.status }}
+          CODE: ${{ steps.proof.outputs.exit-code }}
+          JUNIT: ${{ steps.proof.outputs.junit }}
+        run: |
+          test "$STATUS" = passed
+          test "$CODE" = 0
+          grep -F 'failures="0" errors="0"' "$JUNIT"
       - name: Chrome desktop, mobile, offline and cache isolation
         if: matrix.node == 24
         run: |
+          npm run check:browser
           python3 -m venv .lab/venv
-          .lab/venv/bin/python -m pip install playwright
+          .lab/venv/bin/python -m pip install playwright==1.60.0
           .lab/venv/bin/python scripts/browser_smoke.py

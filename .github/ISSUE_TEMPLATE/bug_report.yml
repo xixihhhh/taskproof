@@ -1,0 +1,40 @@
+name: Report a grading or runtime problem
+description: Share a small reproduction with synthetic data
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: Use synthetic data. Remove credentials, customer records, screenshots and private URLs. See SECURITY.md for sensitive reports.
+  - type: input
+    id: environment
+    attributes:
+      label: TaskProof version, OS and Node or browser version
+      placeholder: TaskProof 0.2.0, Ubuntu 24.04, Node 24
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps and minimal task
+      description: Include the command, adapter type and what you expected to observe.
+    validations:
+      required: true
+  - type: dropdown
+    id: status
+    attributes:
+      label: Actual result
+      options:
+        - passed
+        - failed
+        - unverified
+        - Input or runtime error
+        - No verdict
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence IDs and relevant rule
+      description: Explain which saved value or event contradicted the result. Include redacted evidence IDs such as E0003.
+    validations:
+      required: true

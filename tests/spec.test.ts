@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { parseTask, validateTask, diffTasks, diffReports, runExample, walkthrough, guideMarkdown, junit,
+import { parseTask, validateActions, validateTask, diffTasks, diffReports, runExample, walkthrough, guideMarkdown, junit,
   reportMarkdown, compile, practiceHtml, type Task } from '../src/index.js'
 import { mkdtempSync, rmSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -18,12 +18,48 @@ test('rejects duplicate rule identities',()=>expect(()=>validateTask(change(t=>t
 test('rejects entry actions not authorized by the task',()=>{
   expect(()=>validateTask(change(t=>t.allowedActions.shift()))).toThrow('reference')
 })
+test('external action lists use the same closed scalar schema as the reference',()=>{
+  expect(validateActions(task.reference)).toEqual(task.reference)
+  for (const input of [{quantity:[1]},{quantity:{value:1}},{quantity:Infinity},{constructor:'x'}])
+    expect(()=>validateActions([{type:'add',input}])).toThrow('scalar')
+  expect(()=>validateActions([{type:'add',observedEvents:[]}])).toThrow('scalar')
+})
 test('rejects detached guide anchors and locations outside the screen',()=>{
   expect(()=>validateTask(change(t=>t.guide[1]!.anchor='another'))).toThrow('guide')
   expect(()=>validateTask(change(t=>t.guide[0]!.focus[0]=1.1))).toThrow('Invalid')
 })
 test('requires both languages',()=>{
   expect(()=>validateTask({...task,title:{en:'only'}})).toThrow('Invalid task')
+})
+test('four fields suffice for a regression, defaults round-trip and do not select an app',()=>{
+  const {goal,invariants,evidence,reference} = task
+  const minimal = {goal,invariants,evidence,reference}
+  const result = parseTask(JSON.stringify(minimal))
+  expect(result).toMatchObject({adapter:'external',outputs:['regression'],fixture:{},guide:[],
+    allowedActions:['open_menu','invite']})
+  expect(validateTask(result)).toEqual(result)
+  expect(validateTask({...minimal,outputs:['regression']})).toEqual(result)
+  expect(validateTask({...minimal,invariants:[]})).toMatchObject({invariants:[]})
+  expect(()=>validateTask({...minimal,allowedActions:['invite']})).toThrow('reference')
+  for (const output of ['practice','guide','walkthrough']) {
+    expect(()=>validateTask({...task,outputs:['regression',output],guide:undefined})).toThrow('Invalid task')
+    expect(()=>validateTask({...task,outputs:[output],guide:[]})).toThrow('Invalid task')
+  }
+})
+test('event rules are only allowed as named, unambiguous invariants',()=>{
+  const rule={id:'no_checkout',events:['cart.checkout']}
+  expect(validateTask({...task,invariants:[rule]}).invariants).toEqual([rule])
+  for (const invalid of [{...rule,events:[]},{...rule,events:['../bad']},{...rule,equals:false},
+    {...rule,events:['a','a']},{...rule,events:'cart.checkout'}]) {
+    expect(()=>validateTask({...task,invariants:[invalid]})).toThrow('Invalid task')
+  }
+  expect(()=>validateTask({...task,goal:[rule]})).toThrow('Invalid task')
+})
+test('practice capability is checked before a custom adapter can touch its app',async()=>{
+  let reset=false
+  const adapter={...teamAdapter().adapter,reset(){reset=true}}
+  await expect(compile({...task,adapter:'custom'},adapter,'unreachable')).rejects.toThrow('renderer')
+  expect(reset).toBe(false)
 })
 test('blocks aliases, duplicate keys and object-prototype names',()=>{
   expect(()=>parseTask('root: &a [abc]\ncopy: *a')).toThrow()

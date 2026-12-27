@@ -25,7 +25,7 @@ for(const lang of ['en','zh']){
   const {title,description}=headings(lang)
   const graph={'@context':'https://schema.org','@graph':[
     {'@type':'SoftwareApplication','@id':site+'#app',name:'TaskProof',url:canonical,description,
-      applicationCategory:'DeveloperApplication',operatingSystem:'Web, macOS, Windows, Linux',softwareVersion:'0.1.0',
+      applicationCategory:'DeveloperApplication',operatingSystem:'Web, macOS, Windows, Linux',softwareVersion:'0.2.0',
       inLanguage:['en','zh-CN'],image:site+'assets/social-preview.png',offers:{'@type':'Offer',price:0,priceCurrency:'USD'}},
     {'@type':'SoftwareSourceCode','@id':site+'#code',name:'TaskProof',codeRepository:repo,
       programmingLanguage:'TypeScript',license:repo+'/blob/main/LICENSE',targetProduct:{'@id':site+'#app'}}
@@ -81,7 +81,7 @@ save('llms.txt',`# TaskProof
 - [Task schema](${site}task.schema.json)
 - [Examples](${repo}/tree/main/examples)
 - [Agent skill](${repo}/blob/main/skills/taskproof/SKILL.md)
-- [Release](${repo}/releases/tag/v0.1.0)
+- [Release](${repo}/releases/tag/v0.2.0)
 
 Browser runs are isolated fixtures. A walkthrough plan requires a separate screen recording.
 `)
@@ -97,3 +97,20 @@ for(const f of ['index.html','zh/index.html','assets/lab.js','assets/style.css',
   if(existsSync('docs/'+f)) hash.update(readFileSync('docs/'+f))
 }
 save('sw.js',read('web/sw.js').replace('__REVISION__',hash.digest('hex').slice(0,16)))
+
+// Composite actions are downloaded as a source archive with no node_modules.
+// Ship the reviewed CLI and worker so the consumer never installs or builds code.
+const action = {bundle:true,platform:'node',format:'esm',target:'node22',charset:'utf8',
+  legalComments:'none',metafile:true}
+const directory = 'action/runtime/'
+await build({...action,entryPoints:['action/gate.ts'],outfile:directory+'gate.mjs'})
+await build({...action,entryPoints:['src/core/adapter-host.ts'],outfile:directory+'adapter-host.js'})
+const cli = await build({...action,entryPoints:['src/cli/index.ts'],outfile:directory+'cli.mjs',minify:true,
+  banner:{js:'import {createRequire} from "node:module";const require=createRequire(import.meta.url);'}})
+const libraries = new Set(Object.keys(cli.metafile.inputs).filter(name=>name.startsWith('node_modules/'))
+  .map(name=>name.split('/')[1]))
+writeFileSync(directory+'LICENSES.txt',[...libraries].sort().map(name=>{
+  const base='node_modules/'+name+'/'
+  return name+' '+JSON.parse(read(base+'package.json')).version+'\n\n'+
+    read(base+(name==='require-from-string'?'license':'LICENSE')).trim()
+}).join('\n\n')+'\n')

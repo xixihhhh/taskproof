@@ -1,0 +1,45 @@
+name: TaskProof regression
+description: Grade saved application state and event history, with a redacted summary and JUnit.
+author: xixihhhh
+branding:
+  icon: check-square
+  color: green
+inputs:
+  task:
+    description: Workspace-relative task YAML
+    required: true
+  adapter:
+    description: Reviewed local .mjs module, for trusted push or workflow_dispatch jobs only
+    default: ""
+    required: false
+  release:
+    description: Release label passed to the adapter
+    required: false
+    default: fixed-release
+outputs:
+  status:
+    description: passed, failed, unverified or error
+    value: ${{ steps.gate.outputs.status }}
+  exit-code:
+    description: TaskProof exit code (0, 1, 2 or 3)
+    value: ${{ steps.gate.outputs.exit-code }}
+  junit:
+    description: Absolute path to the redacted JUnit XML on the current runner
+    value: ${{ steps.gate.outputs.junit }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: "24.22.3"
+        package-manager-cache: false
+    - id: gate
+      shell: bash
+      env:
+        NODE_OPTIONS: ""
+        PROOF_TASK: ${{ inputs.task }}
+        PROOF_ADAPTER: ${{ inputs.adapter }}
+        PROOF_RELEASE: ${{ inputs.release }}
+      run: |
+        set -euo pipefail
+        node "$GITHUB_ACTION_PATH/action/runtime/gate.mjs"

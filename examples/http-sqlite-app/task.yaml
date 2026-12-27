@@ -1,0 +1,10 @@
+id: http.cart
+adapter: http-sqlite-app
+goal:
+  - { id: two_persisted, field: count, equals: 2 }
+invariants:
+  - { id: not_checked_out, field: checkout, equals: false }
+  - { id: no_transient_checkout, events: [checkout.started] }
+evidence: [count, checkout, revision]
+reference: [{type: add}, {type: add}]
+outputs: [regression]

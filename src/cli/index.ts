@@ -3,22 +3,24 @@ import { readFileSync, realpathSync, mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { parseTask, type Task, type Action } from '../spec/index.js'
+import { parseTask, validateActions, type Task, type Action } from '../spec/index.js'
 import { compile } from '../compiler/index.js'
-import { createApp, releaseName, type Release } from '../apps.js'
+import { createApp, releaseName, withoutEvidence } from '../apps.js'
 import { sqliteStore } from '../core/sqlite.js'
-import { explain, replay, type Report } from '../core/runtime.js'
+import { ConformanceError, explain, replay, type Report } from '../core/runtime.js'
 import { diffReports, diffTasks } from '../core/diff.js'
-import { withoutEvidence } from '../apps.js'
+import { loadAdapter } from '../core/adapter-loader.js'
+import { checkAdapter } from '../core/adapter-check.js'
 import { serve } from '../mcp/server.js'
 
-const version='0.1.0'
+const version='0.2.0'
 const examples = { 'team-console':'team-console/task.yaml','wave-lab':'wave-lab/task.yaml','preview':'wave-lab/preview.yaml' }
-const usage = `TaskProof v0.1.0  ·  Executable practice for humans and AI agents
+const usage = `TaskProof v${version}  ·  Executable practice for humans and AI agents
 Usage: taskproof <command> [task.yaml] [options]
 
   init [directory]                 Copy one editable task without overwriting
-  test [task.yaml]                 Replay with SQLite and inspect every observation
+  test [task.yaml]                 Replay and inspect every observation
+  adapter-check task.yaml          Check reference, false success, missing evidence, rollback and a skipped step
   build [task.yaml] --out DIR      Compile practice, JSON/JUnit/Markdown, guides and .sforge.json
   demo                             Compare a false success, two valid routes and fault cases
   diff [left right]                Compare two tasks, two run JSONs or built-in releases
@@ -26,7 +28,9 @@ Usage: taskproof <command> [task.yaml] [options]
   mcp [task.yaml]                  Start an isolated stdio grading session
 
   --example team-console|wave-lab|preview  Built-in fixture (default team-console)
-  --release fixed-release|buggy-release    Host-selected release (default fixed-release)
+  --adapter FILE.mjs                Reviewed local code for test/build/mcp/adapter-check, relative to cwd
+  --release NAME                    Host-selected release (default fixed-release)
+  --repeat N                        Replays per adapter-check case (2–1000, default 2)
   --actions FILE                    JSON action array for test
   --missing-evidence FIELD          Host-only observation fault for test
   --out DIR                         Output directory (default taskproof-out)
@@ -34,7 +38,7 @@ Usage: taskproof <command> [task.yaml] [options]
   --version, --help
 
 Without a task path the selected embedded example runs. Exit codes for test/build:
-0 passed, 1 failed, 2 unverified, 3 invalid input. Demo succeeds if all expected outcomes hold.`
+0 passed, 1 failed, 2 unverified, 3 invalid input. Demo and adapter-check expect negative controls.`
 
 export function exampleSource(name:string) {
   if (!Object.hasOwn(examples,name)) throw new Error('Unknown example: '+name)
@@ -44,11 +48,7 @@ function loadTask(path?: string, example='team-console') {
   return parseTask(path ? readFileSync(path,'utf8') : exampleSource(example))
 }
 function readActions(path: string): Action[] {
-  const data=JSON.parse(readFileSync(path,'utf8'))
-  if (!Array.isArray(data) || data.length>100 || data.some(a=>!a || typeof a.type!=='string' ||
-    Object.keys(a).some(k=>!['type','input'].includes(k)) || (a.input!==undefined &&
-      (!a.input || typeof a.input!=='object' || Array.isArray(a.input))))) throw new Error('Expected a JSON action array')
-  return data
+  return validateActions(JSON.parse(readFileSync(path,'utf8')))
 }
 function readReport(path:string): Report {
   const report=JSON.parse(readFileSync(path,'utf8'))
@@ -59,13 +59,23 @@ function readReport(path:string): Report {
 const pretty=(v:unknown)=>JSON.stringify(v,null,2)
 const exitFor=(report:Report)=>report.status==='passed'?0:report.status==='failed'?1:2
 
-async function execute(task: Task, release: Release, actions?: Action[], missing?: string) {
-  const store = sqliteStore()
+async function withApp<T>(task: Task, release: string, file: string | undefined,
+  run: (app: ReturnType<typeof createApp>) => Promise<T>) {
+  const store = file ? undefined : sqliteStore()
+  const external = file ? await loadAdapter(file,task,release) : undefined
   try {
-    const {adapter}=createApp(task,release,store)
-    if (missing && !task.evidence.includes(missing)) throw new Error('Unknown evidence field')
-    return await replay(task,missing ? withoutEvidence(adapter,missing) : adapter,actions,release)
-  } finally { store.close() }
+    return await run(createApp(task,release,store,external))
+  } finally {
+    store?.close()
+    await external?.close?.()
+  }
+}
+async function execute(task: Task, release: string, actions?: Action[], missing?: string, file?: string) {
+  if (actions?.some(a=>!task.allowedActions.includes(a.type))) throw new Error('Action not allowed')
+  if (missing !== undefined && !task.evidence.includes(missing) &&
+      !(missing === 'observedEvents' && task.invariants.some(r => 'events' in r))) throw new Error('Unknown evidence field')
+  return withApp(task,release,file,({adapter}) =>
+    replay(task,missing ? withoutEvidence(adapter,missing) : adapter,actions,release))
 }
 export async function demo() {
   const task=loadTask()
@@ -86,13 +96,18 @@ export async function main(args=process.argv.slice(2)): Promise<number> {
   const {positionals:[command,first,second,...rest], values:v}=parseArgs({args,allowPositionals:true,options:{
     help:{type:'boolean',short:'h'},version:{type:'boolean',short:'v'},json:{type:'boolean'},
     example:{type:'string'},release:{type:'string'},out:{type:'string',short:'o'},
-    actions:{type:'string'},'missing-evidence':{type:'string'}
+    actions:{type:'string'},'missing-evidence':{type:'string'},adapter:{type:'string'},repeat:{type:'string'}
   }})
   if (v.version) { console.log(version); return 0 }
   if (!command || v.help) { console.log(usage); return 0 }
   if (rest.length || (second && command!=='diff')) throw new Error('Unexpected arguments')
   if (command!=='test' && (v.actions || v['missing-evidence'])) throw new Error('Only test accepts action or evidence overrides')
-  const release=releaseName(v.release ?? 'fixed-release')
+  if (v.adapter !== undefined && (!v.adapter || !first || v.example || !['test','build','mcp','adapter-check'].includes(command)))
+    throw new Error('Pass a task file and --adapter FILE.mjs to test, build, mcp or adapter-check')
+  if (command!=='adapter-check' && v.repeat !== undefined) throw new Error('Only adapter-check accepts --repeat')
+  const release = v.release ?? 'fixed-release'
+  if (!v.adapter) releaseName(release)
+  else if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,79}$/.test(release)) throw new Error('Invalid release name')
   if (command==='init') {
     const path=join(first ?? '.','task.yaml')
     const source=exampleSource(v.example ?? 'team-console')
@@ -126,16 +141,29 @@ export async function main(args=process.argv.slice(2)): Promise<number> {
     return 0
   }
   const task=loadTask(first,v.example)
+  if (command==='adapter-check') {
+    const file = v.adapter
+    if (!file) throw new Error('adapter-check needs --adapter FILE.mjs')
+    try {
+      const checks=await checkAdapter(task,() => loadAdapter(file,task,release),Number(v.repeat ?? 2))
+      console.log(v.json ? pretty(checks) : checks.map(c=>c.name+'  '+c.status+'  '+c.matches+' matched').join('\n'))
+      return 0
+    } catch (error) {
+      if (!(error instanceof ConformanceError)) throw error
+      console.error(error.message)
+      return 1
+    }
+  }
   if (command==='test') {
-    const report=await execute(task,release,v.actions ? readActions(v.actions) : undefined,v['missing-evidence'])
+    const report=await execute(task,release,v.actions ? readActions(v.actions) : undefined,v['missing-evidence'],v.adapter)
     console.log(v.json?pretty(report):task.id+' · '+report.status+'\n'+explain(report))
     return exitFor(report)
   }
   if (command!=='build' && command!=='mcp') throw new Error('Unknown command: '+command)
-  const db=sqliteStore()
-  try {
-    const app=createApp(task,release,db)
-    if (command==='mcp') { await serve(task,app.adapter,release); return 0 }
+  if (command==='build' && v.adapter && task.outputs.includes('practice'))
+    throw new Error('External practice needs an SDK browser renderer. Select regression or guide for CLI builds.')
+  return withApp(task,release,v.adapter,async app => {
+    if (command==='mcp') { await serve(task,app.adapter,release,!!v.adapter); return 0 }
     const dir=v.out ?? 'taskproof-out'
     const result=await compile(task,app.adapter,dir,release)
     if ('read' in app && task.outputs.includes('regression')) {
@@ -144,12 +172,13 @@ export async function main(args=process.argv.slice(2)): Promise<number> {
     }
     console.log(v.json ? pretty(result) : result.explanation+'\n'+result.files.map(f=>join(dir,f)).join('\n'))
     return exitFor(result.report)
-  } finally { db.close() }
+  })
 }
 
 if (process.argv[1] && realpathSync(process.argv[1])===realpathSync(fileURLToPath(import.meta.url))) {
-  main().then(code=>{process.exitCode=code}).catch(error=>{
-    console.error('TaskProof: '+error.message)
+  try { process.exitCode=await main() }
+  catch (error) {
+    console.error('TaskProof: '+(error as Error).message)
     process.exitCode=3
-  })
+  }
 }

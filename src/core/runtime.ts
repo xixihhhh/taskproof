@@ -1,7 +1,11 @@
-import type { Action, Fields, Json, Task } from '../spec/types.js'
+import type { Action, Check, EventInvariant, Fields, Json, Task } from '../spec/types.js'
 
 export type Status = 'passed' | 'failed' | 'unverified'
-export type Evidence = { id: string; step: number; action: string; observed: Fields; error?: string }
+export type ObservedEvent = { seq: number; type: string }
+export type Evidence = {
+  id: string; step: number; action: string; observed: Fields
+  observedEvents?: ObservedEvent[]; error?: string
+}
 export type Finding = {
   kind: 'violation' | 'missing'
   rule: string
@@ -17,6 +21,7 @@ export type Report = Grade & {
   task: string
   adapter: string
   release: string
+  ruleCount?: number
   evidence: Evidence[]
 }
 export type Awaitable<T> = T | Promise<T>
@@ -25,6 +30,8 @@ export interface TaskAdapter {
   act(action: Action): Awaitable<void>
   observe(): Awaitable<Fields>
   grade(task: Task, evidence: Evidence[]): Awaitable<Grade>
+  beforeGrade?(): Awaitable<void>
+  close?(): Awaitable<void>
 }
 
 export function canonical(value: unknown): string {
@@ -36,10 +43,41 @@ export function canonical(value: unknown): string {
     return x
   })
 }
+// The observer reads a complete append-only stream since reset. Keep the first
+// receipt for each violation even when a later read rewrites or loses the log.
+function auditEvents(entries: Evidence[], rules: EventInvariant[], findings: Finding[]) {
+  if (!rules.length) return
+  let previous: ObservedEvent[] = []
+  const reported = new Set<string>()
+  for (const entry of entries) {
+    const at = { step: entry.step, evidence: entry.id }
+    const log = entry.observedEvents
+    let complete = Array.isArray(log) && log.length >= previous.length
+    if (Array.isArray(log)) for (const [index, event] of log.entries()) {
+      if (!event || Object.keys(event).length !== 2 || event.seq !== index+1 || typeof event.type !== 'string' ||
+          !/^[a-z][a-z0-9_.-]{0,79}$/.test(event.type) ||
+          (index < previous.length && previous[index]!.type !== event.type)) complete = false
+      for (const rule of rules) {
+        if (!event || !rule.events.includes(event.type)) continue
+        const key = JSON.stringify([rule.id, event.seq, event.type])
+        if (reported.has(key)) continue
+        reported.add(key)
+        findings.push({ ...at, kind: 'violation', rule: rule.id, field: 'observedEvents',
+          expected: 'no '+event.type, actual: {seq: event.seq, type: event.type} })
+      }
+    }
+    if (complete) previous = log!
+    else findings.push({ ...at, kind: 'missing', rule: 'event_history', field: 'observedEvents',
+      expected: 'complete append-only log since reset', actual: null })
+  }
+}
+
 export function gradeEvidence(task: Task, history: Evidence[]): Grade {
   const findings: Finding[] = []
-  const required = new Set([...task.evidence, ...task.goal.map(r => r.field), ...task.invariants.map(r => r.field)])
+  const invariants = task.invariants.filter((r): r is Check => !('events' in r))
+  const required = new Set([...task.evidence, ...task.goal.map(r => r.field), ...invariants.map(r => r.field)])
   const entries: Evidence[] = history.length ? history : [{ step: 0, action: 'reset', id: 'E0000', observed: {}, error: 'no observations' }]
+  auditEvents(entries, task.invariants.filter((r): r is EventInvariant => 'events' in r), findings)
   for (const [index, entry] of entries.entries()) {
     const at = { step: entry.step, evidence: entry.id }
     if (entry.error || entry.step !== index) {
@@ -51,7 +89,7 @@ export function gradeEvidence(task: Task, history: Evidence[]): Grade {
         findings.push({ ...at, kind: 'missing', rule: 'required_evidence', field, expected: 'observed', actual: null })
       }
     }
-    const checks = index === entries.length - 1 ? [...task.goal, ...task.invariants] : task.invariants
+    const checks = index === entries.length - 1 ? [...task.goal, ...invariants] : invariants
     for (const rule of checks) {
       const actual = entry.observed[rule.field]
       if (!Object.hasOwn(entry.observed, rule.field) || actual === undefined) continue
@@ -97,14 +135,19 @@ export class Session {
   async #record(action: string, error?: string) {
     const step = this.#history.length
     let observed: Fields = {}
-    if (!error) {
-      try {
-        const data = await this.#adapter.observe()
-        if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error()
-        observed = JSON.parse(canonical(data))
-      } catch { error = 'observer unavailable' }
-    }
-    const entry: Evidence = { id: 'E'+String(step+1).padStart(4,'0'), step, action, observed, ...(error ? {error} : {}) }
+    let observedEvents: ObservedEvent[] | undefined
+    try {
+      const data = await this.#adapter.observe()
+      if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error()
+      observed = JSON.parse(canonical(data))
+      if (Object.hasOwn(observed, 'observedEvents')) {
+        if (Array.isArray(observed.observedEvents)) observedEvents = observed.observedEvents as ObservedEvent[]
+        else error ??= 'event log unavailable'
+        delete observed.observedEvents
+      }
+    } catch { error ??= 'observer unavailable' }
+    const entry: Evidence = { id: 'E'+String(step+1).padStart(4,'0'), step, action, observed,
+      ...(observedEvents ? {observedEvents} : {}), ...(error ? {error} : {}) }
     this.#history.push(entry)
     return structuredClone(entry)
   }
@@ -136,8 +179,11 @@ export class Session {
       // by a previous, correct snapshot. Elide identical observations only.
       const last = this.#history.at(-1)
       if (last) {
-        const fresh = await this.#record('reload')
-        if (canonical(fresh.observed) === canonical(last.observed) && fresh.error === last.error) this.#history.pop()
+        let error: string | undefined
+        try { await this.#adapter.beforeGrade?.() } catch { error = 'reload unavailable' }
+        const fresh = await this.#record('reload',error)
+        if (canonical(fresh.observed) === canonical(last.observed) &&
+            canonical(fresh.observedEvents) === canonical(last.observedEvents) && fresh.error === last.error) this.#history.pop()
       }
       const grade = gradeEvidence(task, this.#history)
       // A trusted adapter can report disagreement, never turn a contradiction into a pass.
@@ -153,7 +199,7 @@ export class Session {
         if (grade.status === 'passed') grade.status = 'unverified'
       }
       return { schemaVersion: 'taskproof.run.v1', task: task.id, adapter: task.adapter,
-        release: this.#release, evidence: this.evidence, ...grade }
+        release: this.#release, ruleCount: task.goal.length + task.invariants.length, evidence: this.evidence, ...grade }
     })
   }
 }
@@ -165,21 +211,27 @@ export async function replay(task: Task, adapter: TaskAdapter, actions: Action[]
   return session.grade()
 }
 
-export interface ConformanceCase { name: string; actions: Action[]; expected: Status; factory?: () => TaskAdapter }
-export async function runAdapterConformance(task: Task, create: () => TaskAdapter, cases: ConformanceCase[] = [], repeats = 2) {
+export type AdapterFactory = () => Awaitable<TaskAdapter>
+export interface ConformanceCase { name: string; actions: Action[]; expected: Status; factory?: AdapterFactory }
+export class ConformanceError extends Error {}
+export async function runAdapterConformance(task: Task, create: AdapterFactory, cases: ConformanceCase[] = [], repeats = 2) {
   if (!Number.isInteger(repeats) || repeats < 2 || repeats > 1000) throw new Error('Expected 2–1000 replays')
   const results = []
   for (const scenario of [{ name: 'reference', actions: task.reference, expected: 'passed' } as ConformanceCase, ...cases]) {
-    const adapter = (scenario.factory ?? create)()
+    const adapter = await (scenario.factory ?? create)()
     let baseline: string | undefined
     let matches = 0
-    for (let i=0; i<repeats; i++) {
-      const report = await replay(task, adapter, scenario.actions)
-      const serialized = canonical(report)
-      if (serialized !== (baseline ??= serialized)) throw new Error('Non-deterministic replay: '+scenario.name)
-      if (report.status !== scenario.expected) throw new Error('Unexpected grade in '+scenario.name+': '+explain(report))
-      matches++
-    }
+    try {
+      for (let i=0; i<repeats; i++) {
+        const report = await replay(task, adapter, scenario.actions)
+        if (report.findings.some(f => f.rule==='adapter_agreement' && f.kind==='missing'))
+          throw new ConformanceError('Adapter grade disagreed in '+scenario.name)
+        const serialized = canonical(report)
+        if (serialized !== (baseline ??= serialized)) throw new ConformanceError('Non-deterministic replay: '+scenario.name)
+        if (report.status !== scenario.expected) throw new ConformanceError('Unexpected grade in '+scenario.name+': '+explain(report))
+        matches++
+      }
+    } finally { await adapter.close?.() }
     results.push({ name: scenario.name, status: scenario.expected, matches })
   }
   return results

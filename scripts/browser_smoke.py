@@ -7,15 +7,19 @@ from pathlib import Path
 from threading import Thread
 from playwright.sync_api import sync_playwright
 import json
+import os
 import wave
 
 @contextmanager
 def browser_at(url=None):
     server = None
     if not url:
-        server = ThreadingHTTPServer(('127.0.0.1', 4284), partial(SimpleHTTPRequestHandler, directory='docs'))
+        port = int(os.environ.get('TASKPROOF_PORT', '4314'))
+        if not 1024 <= port <= 65535:
+            raise ValueError('Choose a port from 1024 to 65535')
+        server = ThreadingHTTPServer(('127.0.0.1', port), partial(SimpleHTTPRequestHandler, directory='docs'))
         Thread(target=server.serve_forever, daemon=True).start()
-        url = 'http://127.0.0.1:4284/'
+        url = f'http://127.0.0.1:{port}/'
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(channel='chrome', headless=True, args=['--use-mock-keychain'])

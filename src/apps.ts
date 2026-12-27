@@ -10,13 +10,14 @@ export function releaseName(value: string): Release {
   if (value !== 'fixed-release' && value !== 'buggy-release') throw new Error('Unknown release: '+value)
   return value
 }
-export function createApp(task: Task, release: Release, store?: RecordStore) {
-  if (task.adapter === 'team-console') return teamAdapter(release,store)
+export function createApp(task: Task, release: string, store?: RecordStore, external?: TaskAdapter) {
+  if (external) return { adapter: external }
+  if (task.adapter === 'team-console') return teamAdapter(releaseName(release),store)
   if (task.adapter === 'wave-lab') {
     if (release !== 'fixed-release') throw new Error('Wave Lab only has fixed-release')
     return waveAdapter(store)
   }
-  throw new Error('No built-in adapter for '+task.adapter+'. Use the SDK with your adapter.')
+  throw new Error('No built-in adapter for '+task.adapter+'. Pass --adapter ./adapter.mjs with a trusted local file.')
 }
 
 // Host-only fault injection. No participant tool exposes this option.
@@ -25,6 +26,8 @@ export function withoutEvidence(adapter: TaskAdapter, field: string): TaskAdapte
     reset: f => adapter.reset(f),
     act: a => adapter.act(a),
     grade: (t,h) => adapter.grade(t,h),
+    beforeGrade: () => adapter.beforeGrade?.(),
+    close: () => adapter.close?.(),
     async observe() {
       const row = { ...await adapter.observe() }
       delete row[field]

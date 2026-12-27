@@ -10,10 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -24,3 +24,7 @@ jobs:
           if git ls-files | grep -E '(^|/)(\.env($|\.)|[^/]*\.(pem|key|sqlite|p12)$)'; then exit 1; fi
           if grep -nE 'npx[[:space:]]+(-y[[:space:]]+)?taskproof' README*.md skills/taskproof/SKILL.md; then exit 1; fi
           node -e 'JSON.parse(require("fs").readFileSync("src/spec/task.schema.json","utf8"))'
+      - name: Verify the published MCP schema and release metadata
+        run: |
+          curl -fsSL --retry 3 --retry-all-errors https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json -o "$RUNNER_TEMP/mcp.json"
+          node scripts/check-mcp.mjs "$RUNNER_TEMP/mcp.json"

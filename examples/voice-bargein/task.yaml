@@ -1,0 +1,15 @@
+id: voice.bargein
+adapter: voice-bargein
+goal:
+  - { id: interrupted, field: cancelled, equals: true }
+  - { id: actual_playout, field: played_samples, equals: 3200 }
+  - { id: history_tail, field: history, equals: [greeting, confirmation] }
+  - { id: one_active_order, field: active_orders, equals: 1 }
+invariants:
+  - { id: no_unplayed_history, field: history_matches_playout, equals: true }
+  - { id: no_duplicate_order, events: [order.duplicate] }
+evidence: [cancelled, played_samples, history, history_matches_playout, active_orders]
+reference:
+  - { type: queue_reply }
+  - { type: interrupt, input: { at_sample: 3200 } }
+outputs: [regression]

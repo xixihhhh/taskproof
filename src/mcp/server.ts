@@ -1,7 +1,7 @@
 import { createInterface } from 'node:readline'
 import { Session, explain, type Report, type TaskAdapter } from '../core/runtime.js'
 import { diffReports } from '../core/diff.js'
-import { runExample, type Release } from '../apps.js'
+import { runExample } from '../apps.js'
 import type { Action, Task } from '../spec/types.js'
 
 type Args = Record<string,unknown>
@@ -10,7 +10,7 @@ function exact(obj: Args, names: string[]) {
   if (Object.keys(obj).some(k=>!names.includes(k))) throw new Error('Unsupported argument')
 }
 const empty = { type:'object', properties:{}, additionalProperties:false }
-const info = { name:'taskproof',version:'0.1.0' }
+const info = { name:'taskproof',version:'0.2.0' }
 const legacy = ['2025-11-25','2025-06-18','2025-03-26','2024-11-05']
 
 export function toolsFor(task: Task) {
@@ -25,11 +25,22 @@ export function toolsFor(task: Task) {
     {name:'diff_releases',description:'Compare isolated reference runs on the two Team Console releases.',inputSchema:empty}
   ]
 }
-function inputFor(task: Task, args: Args): Action {
+function inputFor(task: Task, args: Args, external: boolean): Action {
   exact(args,['action','input'])
   if (typeof args.action!=='string' || !task.allowedActions.includes(args.action)) throw new Error('Action not allowed')
   const input=args.input === undefined ? {} : args.input
   if (!record(input)) throw new Error('Invalid input')
+  if (external) {
+    const shapes = task.reference.filter(a => a.type === args.action).map(a => a.input ?? {})
+    if (!shapes.length) shapes.push({})
+    if (!shapes.some(shape => Object.keys(shape).length === Object.keys(input).length &&
+      Object.entries(shape).every(([key,example]) => {
+        const value = input[key]
+        return Object.hasOwn(input,key) && (example === null ? value === null :
+          typeof value === typeof example && (typeof value !== 'number' || Number.isFinite(value)))
+      }))) throw new Error('Input fields or types differ from the registered action')
+    return {type:args.action,input:input as Action['input']}
+  }
   const keys: Record<string,string[]> = {
     invite:['email','role'], import_csv:['csv'], trim:['from','to'], quick_export:['from','to','muted']
   }
@@ -42,7 +53,8 @@ function inputFor(task: Task, args: Args): Action {
   return {type:args.action,input:input as Action['input']}
 }
 
-export async function createMcp(task: Task, adapter: TaskAdapter, release: Release) {
+export async function createMcp(task: Task, adapter: TaskAdapter, release: string,
+  external = !['team-console','wave-lab'].includes(task.adapter)) {
   const session = new Session(task,adapter,release)
   await session.reset()
   let submitted: Report | undefined
@@ -51,14 +63,16 @@ export async function createMcp(task: Task, adapter: TaskAdapter, release: Relea
     switch (name) {
       case 'get_task_brief': return {
         id:task.id, title:task.title, release, allowedActions:task.allowedActions,
-        context:task.adapter === 'team-console' ?
+        context:external ? {inputFields:Object.fromEntries(task.allowedActions.map(type => [type,
+          [...new Set(task.reference.filter(a => a.type === type).flatMap(a => Object.keys(a.input ?? {})))]
+        ]))} : task.adapter === 'team-console' ?
           {target:task.fixture.target, inputFields:{invite:['email','role'],import_csv:['csv']},
             instructions:'Keep existing roles and do not queue external mail. CSV columns are email,role.'} :
           {sampleRate:task.fixture.sampleRate, frames:task.fixture.frames, inputFields:{trim:['from','to'],quick_export:['from','to','muted']},
             instructions:'Use the middle half of this one-second clip. The end frame is exclusive.'}
       }
       case 'act_in_sandbox': {
-        const action = inputFor(task,args)
+        const action = inputFor(task,args,external)
         submitted = undefined
         const step=await session.act(action)
         return {step:step.step, action:step.action, evidence:step.id, observed:step.observed}
@@ -68,7 +82,7 @@ export async function createMcp(task: Task, adapter: TaskAdapter, release: Relea
         if (!submitted) throw new Error('Submit the current attempt first')
         return {status:submitted.status, explanation:explain(submitted), findings:submitted.findings}
       case 'diff_releases':
-        if (task.adapter !== 'team-console') throw new Error('Only one release available')
+        if (external || task.adapter !== 'team-console') throw new Error('Only one release available')
         return diffReports(await runExample(task,'buggy-release'),await runExample(task,'fixed-release'))
       default: throw new Error('Unknown tool')
     }
@@ -99,8 +113,8 @@ export async function createMcp(task: Task, adapter: TaskAdapter, release: Relea
   }
 }
 
-export async function serve(task: Task, adapter: TaskAdapter, release: Release) {
-  const handle=await createMcp(task,adapter,release)
+export async function serve(task: Task, adapter: TaskAdapter, release: string, external?: boolean) {
+  const handle=await createMcp(task,adapter,release,external)
   const lines=createInterface({input:process.stdin,crlfDelay:Infinity})
   for await (const line of lines) {
     let message: unknown

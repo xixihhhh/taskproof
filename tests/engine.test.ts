@@ -164,6 +164,12 @@ describe('trusted state, independent routes',()=>{
   test('conformance fails on an unexpected verdict',async()=>{
     await expect(runAdapterConformance(task,()=>teamAdapter('buggy-release').adapter)).rejects.toThrow('Unexpected')
   })
+  test('a forged pass on a negative control fails conformance even when the host catches it',async()=>{
+    await expect(runAdapterConformance(task,fresh,[
+      {name:'forged',actions:bad,expected:'failed',
+        factory:()=>({...fresh(),grade:()=>({status:'passed',findings:[]})})}
+    ])).rejects.toThrow('disagreed')
+  })
   test('readback compares values independently of object key order',()=>{
     expect(canonical({c:3,d:{b:2,a:1}})).toBe(canonical({d:{a:1,b:2},c:3}))
   })

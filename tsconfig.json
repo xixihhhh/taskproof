@@ -19,6 +19,7 @@
     ]
   },
   "include": [
+    "action/gate.ts",
     "src",
     "examples",
     "web",

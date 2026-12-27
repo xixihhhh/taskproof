@@ -1,27 +1,44 @@
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { parse } from 'yaml'
 import schema from './task.schema.json' with { type: 'json' }
-import type { Task } from './types.js'
+import type { Action, Task, TaskSource } from './types.js'
 export type * from './types.js'
 export { schema }
 
-const validator = new Ajv2020({ allErrors: true, allowUnionTypes: true, ownProperties: true }).compile<Task>(schema)
+const ajv = new Ajv2020({ allErrors: true, allowUnionTypes: true, ownProperties: true })
+const validator = ajv.compile<TaskSource>(schema)
+const actionList = ajv.compile<Action[]>({
+  type:'array',maxItems:100,items:{$ref:schema.$id+'#/$defs/action'}
+})
+
+export function validateActions(value: unknown): Action[] {
+  if (!actionList(value) || value.some(action =>
+    Object.keys(action.input ?? {}).some(key => ['constructor','prototype','__proto__'].includes(key))))
+    throw new Error('Expected a JSON action array with scalar inputs')
+  return structuredClone(value)
+}
+
 export function validateTask(value: unknown): Task {
   if (!validator(value)) {
     throw new Error('Invalid task: ' + validator.errors?.slice(0, 5).map(e => e.instancePath+' '+e.message).join(', '))
   }
-  const { goal, invariants, evidence, allowedActions, reference, guide } = value
+  const { goal, invariants, evidence, reference, guide = [], id = 'regression' } = value
+  const allowedActions = value.allowedActions ?? [...new Set(reference.map(a => a.type))]
   const rules = [...goal, ...invariants]
   if (new Set(rules.map(x => x.id)).size !== rules.length) throw new Error('Duplicate rule id')
   for (const rule of rules) {
-    if (!evidence.includes(rule.field)) throw new Error('Undeclared evidence: '+rule.field)
+    if (!('events' in rule) && !evidence.includes(rule.field)) throw new Error('Undeclared evidence: '+rule.field)
   }
-  if (guide.length !== reference.length) throw new Error('Expected a guide anchor for each reference action')
+  if (guide.length && guide.length !== reference.length) throw new Error('Expected a guide anchor for each reference action')
   reference.forEach((a,i) => {
-    if (!allowedActions.includes(a.type) || guide[i]!.anchor !== a.type)
+    if (!allowedActions.includes(a.type) || (guide.length && guide[i]!.anchor !== a.type))
       throw new Error('Invalid guide or reference action at step '+(i+1))
   })
-  return structuredClone(value)
+  return structuredClone<Task>({
+    ...value, id, allowedActions, guide, schemaVersion: 'taskproof.task.v1',
+    title: value.title ?? { en: id, zh: id }, adapter: value.adapter ?? 'external',
+    fixture: value.fixture ?? {}, outputs: value.outputs ?? ['regression']
+  })
 }
 
 export function parseTask(source: string): Task {

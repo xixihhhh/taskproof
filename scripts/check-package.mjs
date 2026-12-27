@@ -1,4 +1,4 @@
-import { mkdtempSync,rmSync,readFileSync,existsSync } from 'node:fs'
+import { mkdtempSync,rmSync,readFileSync,existsSync,writeFileSync,symlinkSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
@@ -15,7 +15,9 @@ try {
   invoke(npm,['install','--prefix',tmp,'--ignore-scripts','--no-audit','--no-fund','--no-package-lock',join(tmp,packed.filename)])
   const file=join(tmp,'node_modules','.bin',process.platform==='win32'?'taskproof.cmd':'taskproof')
   const run=(args,code=0)=>invoke(file,args,tmp,code)
-  assert.equal(run(['--version']),'0.1.0')
+  const version = JSON.parse(readFileSync('package.json','utf8')).version
+  assert.equal(run(['--version']),version)
+  assert.equal(JSON.parse(readFileSync(join(tmp,'node_modules/taskproof/server.json'),'utf8')).version,version)
   assert.match(run(['--help']),/taskproof <command>/)
   run(['init'])
   run(['init'],3)
@@ -47,5 +49,65 @@ try {
   assert.equal(responses[1].result.tools.length,5)
   assert.equal(responses[3].result.isError,true)
   assert.equal(responses[4].result.structuredContent.status,'failed')
-  console.log(packed.filename+': install, bin, init, 8 scenarios, exit codes, compiler, diff, explain, WAV and MCP OK')
+  const example = name => {
+    const folder = 'node_modules/taskproof/examples/'+name
+    return [folder+'/task.yaml','--adapter',folder+'/adapter.mjs']
+  }
+  const cart=example('cart')
+  for(const name of ['cart','http-sqlite-app','voice-bargein']) {
+    const args=example(name)
+    for(const [release,code] of [['fixed-release',0],['buggy-release',1],['missing-evidence',2]]) {
+      const r=JSON.parse(run(['test',...args,'--release',release,'--json'],code))
+      assert.equal(r.status,['passed','failed','unverified'][code])
+    }
+    const controls=JSON.parse(run(['adapter-check',...args,'--repeat','2','--json']))
+    assert.deepEqual(controls.map(c=>c.status),['passed','failed','unverified','failed','failed'])
+  }
+  run(['test',...cart,'--actions','node_modules/taskproof/examples/cart/shortcut.json'])
+  run(['test',...cart,'--release','rollback'],1)
+  run(['test',...cart,'--missing-evidence','observedEvents'],2)
+  run(['adapter-check',...cart,'--release','buggy-release'],1)
+  run(['build',...cart,'--out','basket'])
+  assert.equal(JSON.parse(readFileSync(join(tmp,'basket/regression.json'),'utf8')).status,'passed')
+  assert.ok(existsSync(join(tmp,'basket/guide.zh-CN.md')))
+  const rpc=[
+    {name:'get_task_brief',arguments:{}},
+    {name:'act_in_sandbox',arguments:{action:'set_two',adapter:'evil.mjs'}},
+    {name:'act_in_sandbox',arguments:{action:'set_two'}},
+    {name:'submit_for_grading',arguments:{}}
+  ].map((params,i)=>JSON.stringify({id:i,jsonrpc:'2.0',method:'tools/call',params})).join('\n')+'\n'
+  const results=invoke(file,['mcp',...cart],tmp,0,rpc).split('\n').map(l=>JSON.parse(l).result)
+  assert.equal(results[0].structuredContent.id,'cart.two')
+  assert.equal(results[1].isError,true)
+  assert.equal(results[3].structuredContent.status,'passed')
+  writeFileSync(join(tmp,'minimal.yaml'),[
+    'goal: [{id: saved, field: count, equals: 2}]','invariants: []','evidence: [count]',
+    'reference: [{type: add}, {type: add}]'
+  ].join('\n'))
+  run(['test','minimal.yaml','--adapter',cart[2]])
+  // Object exports, process isolation, failure cleanup and preflight.
+  writeFileSync(join(tmp,'object.mjs'),[
+    "import {gradeEvidence} from 'taskproof'",
+    "import {writeFileSync} from 'node:fs'",
+    "console.log('This must not leak to MCP or JSON')",
+    "export const TaskAdapter={reset(){this.n=0},act(){this.n++},observe(){return {count:this.n}},",
+    "  grade:gradeEvidence, close(){writeFileSync('closed','yes')}}"
+  ].join('\n'))
+  assert.equal(JSON.parse(run(['test','minimal.yaml','--adapter','object.mjs','--json'])).status,'passed')
+  assert.equal(readFileSync(join(tmp,'closed'),'utf8'),'yes')
+  writeFileSync(join(tmp,'fault.mjs'),[
+    "import {writeFileSync} from 'node:fs'",
+    "export function createAdapter({gradeEvidence}){return {reset(){writeFileSync('touched','yes')},",
+    "  act(){throw Error('stop')},observe(){return {}},grade:gradeEvidence,close(){writeFileSync('released','yes')}}}"
+  ].join('\n'))
+  run(['build','task.yaml','--adapter','fault.mjs'],3)
+  assert.equal(existsSync(join(tmp,'touched')),false)
+  run(['test','minimal.yaml','--adapter','fault.mjs'],3)
+  assert.ok(existsSync(join(tmp,'released')))
+  symlinkSync(join(tmp,'object.mjs'),join(tmp,'linked.mjs'))
+  for (const invalid of ['linked.mjs','../object.mjs','https://example.test/app.mjs','file:///object.mjs',
+    join(tmp,'object.mjs'),'./node_modules/../object.mjs','object.mjs?mode=unsafe']) {
+    run(['test','minimal.yaml','--adapter',invalid],3)
+  }
+  console.log(packed.filename+': install, 8 demos, 3 external adapters, controls, exit codes, compiler, diff, explain, WAV, MCP and cleanup OK')
 } finally { rmSync(tmp,{recursive:true,force:true}) }

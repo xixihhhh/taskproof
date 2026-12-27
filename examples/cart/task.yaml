@@ -5,7 +5,9 @@ adapter: cart
 fixture: { count: 0, checkout: false }
 allowedActions: [add, set_two]
 goal: [{ id: quantity, field: count, equals: 2 }]
-invariants: [{ id: no_checkout, field: checkout, equals: false }]
+invariants:
+  - { id: no_checkout, field: checkout, equals: false }
+  - { id: never_start_checkout, events: [checkout.started] }
 evidence: [count, checkout]
 reference: [{ type: add }, { type: add }]
 guide:

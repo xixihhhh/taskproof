@@ -6,6 +6,6 @@
 - [Task schema](https://xixihhhh.github.io/taskproof/task.schema.json)
 - [Examples](https://github.com/xixihhhh/taskproof/tree/main/examples)
 - [Agent skill](https://github.com/xixihhhh/taskproof/blob/main/skills/taskproof/SKILL.md)
-- [Release](https://github.com/xixihhhh/taskproof/releases/tag/v0.1.0)
+- [Release](https://github.com/xixihhhh/taskproof/releases/tag/v0.2.0)
 
 Browser runs are isolated fixtures. A walkthrough plan requires a separate screen recording.

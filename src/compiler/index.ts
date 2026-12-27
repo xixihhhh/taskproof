@@ -22,6 +22,8 @@ export function practiceHtml(task: Task, release: string) {
 
 export async function compile(task: Task, adapter: TaskAdapter, out: string, release='local',
   practice: (task: Task, release: string) => string = practiceHtml) {
+  // Rendering capability must be established before reset or any side effects.
+  const html = task.outputs.includes('practice') ? practice(task,release) : undefined
   const report = await replay(task,adapter,task.reference,release)
   const files = new Map<string,string>()
   const pretty = (value:unknown)=>JSON.stringify(value,null,2)+'\n'
@@ -35,7 +37,7 @@ export async function compile(task: Task, adapter: TaskAdapter, out: string, rel
     files.set('guide.zh-CN.md',guideMarkdown(task,'zh'))
   }
   if (task.outputs.includes('walkthrough')) files.set('solution.sforge.json',pretty(walkthrough(task)))
-  if (task.outputs.includes('practice')) files.set('practice.html',practice(task,release))
+  if (html !== undefined) files.set('practice.html',html)
   mkdirSync(out,{recursive:true})
   for (const [name,data] of files) writeFileSync(join(out,name),data)
   return { report, files:[...files.keys()], explanation:explain(report) }

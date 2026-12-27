@@ -16,7 +16,7 @@ async function client(which: 'buggy-release'|'fixed-release'|'wave'='fixed-relea
 const action={action:'import_csv',input:{csv:'lee@example.test,viewer'}}
 test('stdio handshake and the exact five tools',async()=>{
   const {rpc}=await client()
-  expect(await rpc({jsonrpc:'2.0',method:'initialize',id:0})).toMatchObject({result:{serverInfo:{name:'taskproof',version:'0.1.0'}}})
+  expect(await rpc({jsonrpc:'2.0',method:'initialize',id:0})).toMatchObject({result:{serverInfo:{name:'taskproof',version:'0.2.0'}}})
   expect(await rpc({jsonrpc:'2.0',method:'notifications/initialized'})).toBeUndefined()
   const tools=JSON.parse(JSON.stringify(await rpc({jsonrpc:'2.0',method:'tools/list',id:2}))).result.tools
   expect(tools.map((t:{name:string})=>t.name)).toEqual(['get_task_brief','act_in_sandbox','submit_for_grading','explain_failure','diff_releases'])

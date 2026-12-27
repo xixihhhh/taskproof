@@ -5,19 +5,22 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "schemaVersion",
-    "id",
-    "title",
-    "adapter",
-    "fixture",
-    "allowedActions",
     "goal",
     "invariants",
     "evidence",
-    "reference",
-    "guide",
-    "outputs"
+    "reference"
   ],
+  "if": {
+    "properties": { "outputs": { "const": ["regression"] } }
+  },
+  "else": {
+    "required": ["schemaVersion", "id", "title", "adapter", "fixture", "allowedActions", "guide"],
+    "properties": {
+      "fixture": { "type": "object", "minProperties": 1 },
+      "invariants": { "type": "array", "minItems": 1 },
+      "guide": { "type": "array", "minItems": 1 }
+    }
+  },
   "properties": {
     "schemaVersion": {
       "const": "taskproof.task.v1"
@@ -32,8 +35,7 @@
       "$ref": "#/$defs/id"
     },
     "fixture": {
-      "type": "object",
-      "minProperties": 1
+      "type": "object"
     },
     "allowedActions": {
       "type": "array",
@@ -54,10 +56,12 @@
     },
     "invariants": {
       "type": "array",
-      "minItems": 1,
       "maxItems": 100,
       "items": {
-        "$ref": "#/$defs/check"
+        "oneOf": [
+          { "$ref": "#/$defs/check" },
+          { "$ref": "#/$defs/eventInvariant" }
+        ]
       }
     },
     "evidence": {
@@ -79,7 +83,6 @@
     },
     "guide": {
       "type": "array",
-      "minItems": 1,
       "maxItems": 100,
       "items": {
         "$ref": "#/$defs/step"
@@ -157,6 +160,21 @@
           "$ref": "#/$defs/id"
         },
         "equals": {}
+      }
+    },
+    "eventInvariant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "events"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "events": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        }
       }
     },
     "action": {

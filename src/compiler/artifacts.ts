@@ -13,11 +13,13 @@ export function guideMarkdown(task: Task, lang: 'en'|'zh') {
       'This is one example route. Grading uses observed application state.', ''].join('\n')
 }
 export function reportMarkdown(report: Report) {
+  const events = report.evidence.some(e => e.observedEvents !== undefined)
+  const cell = (value:unknown) => escapeHtml(JSON.stringify(value)).replaceAll('|','&#124;')
   return ['# '+report.task+' · '+report.status, '', report.release, '',
     ...report.findings.map(f=>'- '+escapeHtml(explainFinding(f))), '',
-    '| Evidence | Step | Action | Observed |','|---|---:|---|---|',
+    '| Evidence | Step | Action | Observed |'+(events?' Event log |':''),'|---|---:|---|---|'+(events?'---|':''),
     ...report.evidence.map(e=>'| '+e.id+' | '+e.step+' | '+e.action+' | '+
-      escapeHtml(JSON.stringify(e.error ?? e.observed)).replaceAll('|','&#124;')+' |'), ''].join('\n')
+      cell(e.error ?? e.observed)+' |'+(events?' '+cell(e.observedEvents ?? null)+' |':'')), ''].join('\n')
 }
 export function junit(report: Report) {
   const failed = report.status === 'failed'

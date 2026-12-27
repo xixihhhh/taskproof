@@ -48,6 +48,7 @@ export function diffReports(a: Report,b: Report) {
     const before=a.evidence[i], after=b.evidence[i]
     check('evidence','steps.'+i+'.action',before?.action,after?.action)
     check('evidence','steps.'+i+'.error',before?.error,after?.error)
+    check('business','steps.'+i+'.observedEvents',before?.observedEvents,after?.observedEvents)
     const x=before?.observed ?? {}, y=after?.observed ?? {}
     for (const key of new Set([...Object.keys(x), ...Object.keys(y)])) {
       const category = key === 'style' ? 'style' : key === 'locator' ? 'locator' : 'business'

@@ -147,7 +147,7 @@ function observer() {
       </div>
       <div class="reason">${problem?safe(explainFinding(problem)):report?t('All required observations match.','所需证据已核对，全部符合预期。'):t('Finish the task to check the stored result.','完成操作后核对已保存的结果。')}</div>
       <div class="rules">${[...task.goal,...task.invariants].map(r=>{
-        const issue=report?.findings.find(f=>f.field===r.field)
+        const issue=report?.findings.find(f=>'events' in r ? f.rule===r.id || f.rule==='event_history' : f.field===r.field)
         return `<div class="rule ${!report?'pending':issue?issue.kind:'ok'}">${icon(!report?'dot':issue?issue.kind==='missing'?'warning':'x':'check')}<code>${safe(r.id)}</code><small>${issue?.evidence??latest.id}</small></div>`
       }).join('')}</div>
     </div>
