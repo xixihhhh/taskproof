@@ -1,3 +1,20 @@
+# TaskProof v0.2.0 · 2026-12-27
+
+Give TaskProof one reviewed local adapter and a task. Run the same assignment in CI, a terminal or an MCP session.
+
+- Load a local `.mjs` module for `test`, `build` and `mcp`. Run five repeatable positive and negative controls with `adapter-check`.
+- Write a regression using only goals, invariants, required evidence and reference actions. Guide and practice exports still check their bilingual steps.
+- Catch forbidden side effects that reverse before the next snapshot. An incomplete event stream blocks a pass.
+- Try the [cart](https://github.com/xixihhhh/taskproof/tree/v0.2.0/examples/cart), [HTTP + SQLite app](https://github.com/xixihhhh/taskproof/tree/v0.2.0/examples/http-sqlite-app) or [simulated interrupted call](https://github.com/xixihhhh/taskproof/tree/v0.2.0/examples/voice-bargein).
+- Use the [GitHub Action](https://github.com/xixihhhh/taskproof/blob/v0.2.0/README.md#github-action) for a redacted summary and JUnit. Review [MCP setup](https://github.com/xixihhhh/taskproof/blob/v0.2.0/README.md#agent-interface) to start the local stdio server.
+
+Use Node.js 22.15+ or 24 LTS. Download `taskproof-0.2.0.tgz` and compare it with `SHA256SUMS`. The external adapter executes trusted code. Use isolated, synthetic fixtures.
+
+```sh
+npm install -g ./taskproof-0.2.0.tgz
+taskproof demo
+```
+
 # TaskProof v0.1.0 · 2026-12-27
 
 Try the [live exercise](https://xixihhhh.github.io/taskproof/) or [中文实训台](https://xixihhhh.github.io/taskproof/zh/).

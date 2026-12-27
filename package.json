@@ -28,6 +28,7 @@
     "dist",
     "examples",
     "src/spec/task.schema.json",
+    "src/spec/README.md",
     "skills",
     "server.json",
     "README.zh-CN.md",

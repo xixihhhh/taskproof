@@ -2,7 +2,7 @@
 
 **Two green toasts. Only one passes.** Invite a viewer in two releases of a real local team console. Both say it worked. One stores an administrator.
 
-[Try the lab](https://xixihhhh.github.io/taskproof/) · [简体中文](README.zh-CN.md) · [Task schema](src/spec/task.schema.json) · [Adapter SDK](#bring-your-own-app) · [Agent Skill](skills/taskproof/SKILL.md) · [Release](https://github.com/xixihhhh/taskproof/releases/tag/v0.1.0)
+[Try the lab](https://xixihhhh.github.io/taskproof/) · [简体中文](README.zh-CN.md) · [Task schema](src/spec/task.schema.json) · [Adapter SDK](#bring-your-own-app) · [Agent Skill](skills/taskproof/SKILL.md) · [Release](https://github.com/xixihhhh/taskproof/releases/tag/v0.2.0)
 
 [![CI](https://github.com/xixihhhh/taskproof/actions/workflows/ci.yml/badge.svg)](https://github.com/xixihhhh/taskproof/actions/workflows/ci.yml)
 [![Security](https://github.com/xixihhhh/taskproof/actions/workflows/security.yml/badge.svg)](https://github.com/xixihhhh/taskproof/actions/workflows/security.yml)
@@ -18,7 +18,7 @@ Open the [browser lab](https://xixihhhh.github.io/taskproof/). Click **Fixed rel
 Run all eight built-in cases without a model, API key or checkout. Use Node.js 22.15+ or 24 LTS. First installation requires network access.
 
 ```sh
-npx -y --package https://github.com/xixihhhh/taskproof/releases/download/v0.1.0/taskproof-0.1.0.tgz taskproof demo
+npx -y --package https://github.com/xixihhhh/taskproof/releases/download/v0.2.0/taskproof-0.2.0.tgz taskproof demo
 ```
 
 The demo checks its expected failures. A normal test against the faulty release exits 1 and explains the discrepancy.
@@ -30,7 +30,7 @@ role_after_reload: expected "viewer", got "admin" (step 2, E0003)
 ## Install and build
 
 ```sh
-npm install -g https://github.com/xixihhhh/taskproof/releases/download/v0.1.0/taskproof-0.1.0.tgz
+npm install -g https://github.com/xixihhhh/taskproof/releases/download/v0.2.0/taskproof-0.2.0.tgz
 taskproof --version
 taskproof init
 taskproof test task.yaml
@@ -39,7 +39,7 @@ taskproof diff buggy-release fixed-release
 taskproof explain lab/regression.json
 ```
 
-Homebrew users can run `brew install xixihhhh/tap/taskproof` once the [tap](https://github.com/xixihhhh/homebrew-tap) publishes the formula. The release archive is the source of truth for v0.1.0.
+Homebrew users can run `brew install xixihhhh/tap/taskproof` once the [tap](https://github.com/xixihhhh/homebrew-tap) publishes the formula. The release archive is the source of truth for v0.2.0.
 
 | Output | Open it |
 |---|---|
@@ -77,44 +77,87 @@ These exit codes apply to `test` and `build`. A build writes the selected eviden
 
 ## Bring your own app
 
-Install the archive as a project dependency and save the following ES module next to an editable task. This tiny cart replaces the team fixture. The same SDK calls can wrap an isolated Playwright page or an API. Learn from the [full team adapter](examples/team-console/adapter.ts).
+From a checkout with the CLI installed, run the [cart module](examples/cart/adapter.mjs). In a source build, substitute `node dist/src/cli/index.js` for `taskproof` after `npm ci && npm run build`.
 
-```js
-import { parseTask, gradeEvidence, runAdapterConformance } from 'taskproof'
-import { readFileSync } from 'node:fs'
-const task = parseTask(readFileSync('examples/cart/task.yaml', 'utf8'))
-function cart() {
-  let saved = ''
-  return {
-    reset(f) { saved = JSON.stringify(f) },
-    act(a) {
-      const state = JSON.parse(saved)
-      if (a.type === 'add') state.count++
-      else if (a.type === 'set_two') state.count = 2
-      else throw Error('Unknown action')
-      saved = JSON.stringify(state)
-    },
-    observe() { return JSON.parse(saved) },
-    grade: gradeEvidence
-  }
-}
-console.log(await runAdapterConformance(task, cart, [
-  { name: 'shortcut', actions: [{ type: 'set_two' }], expected: 'passed' },
-  { name: 'empty', actions: [], expected: 'failed' }
-], 20))
+```sh
+taskproof test examples/cart/task.yaml --adapter examples/cart/adapter.mjs
+taskproof test examples/cart/task.yaml --adapter examples/cart/adapter.mjs --release buggy-release
+taskproof test examples/cart/task.yaml --adapter examples/cart/adapter.mjs --missing-evidence checkout
+taskproof test examples/cart/task.yaml --adapter examples/cart/adapter.mjs --release rollback --json
+taskproof adapter-check examples/cart/task.yaml --adapter examples/cart/adapter.mjs --repeat 20
+taskproof build examples/cart/task.yaml --adapter examples/cart/adapter.mjs --out basket
+taskproof mcp examples/cart/task.yaml --adapter examples/cart/adapter.mjs
 ```
 
-Copy [the cart task](examples/cart/task.yaml) for this snippet. The `TaskAdapter` methods can be asynchronous. The host owns the adapter and fixture. Return facts from a fresh read, never an agent-provided verdict. The SDK independently re-evaluates the declarative rules. Use `new Session(task, adapter)` for incremental actions or `compile(task, adapter, outDir, release, browserRenderer)` to supply a custom HTML renderer. The CLI executes only the two reviewed built-in apps.
+The first four commands return **passed (0), failed (1), unverified (2), failed (1)**. In the last case the cart still holds two items and checkout is off. Open evidence `E0002` to see the checkout that started and reversed inside one action.
+
+For a regression, these four fields are enough. Save this as `two.yaml` and run it with the same cart module. The default output is `[regression]`. The host derives allowed actions from the reference unless you provide an explicit vocabulary.
+
+```yaml
+goal: [{id: quantity, field: count, equals: 2}]
+invariants: [{id: no_checkout, events: [checkout.started]}]
+evidence: [count]
+reference: [{type: add}, {type: add}]
+```
+
+An adapter exports `createAdapter({task, release, gradeEvidence})`, or a named `TaskAdapter` object or class. The CLI runs a reviewed local `.mjs` file in its own child process. Paths must be relative to the working directory, without links, URL schemes or parent traversal. YAML and MCP messages cannot select modules. **Only use code you trust.** The process runs with local privileges.
+
+| Hook | Responsibility |
+|---|---|
+| `reset(fixture)` | Start a fresh test tenant and confirm its initial state. |
+| `act({type, input})` | Perform the allowed action and wait for a commit receipt. |
+| `observe()` | Read persisted fields and, for event rules, the complete `observedEvents` log since reset. |
+| `grade(task, history)` | Use the injected `gradeEvidence` or match its verdict and findings. |
+| Optional `beforeGrade()`, `close()` | Reload or wait for writes before the last read, then release resources on success or failure. |
+
+All hooks may be asynchronous. The CLI allows 15 seconds per operation and 30 seconds for cleanup. In the SDK, use `loadAdapter(file, task, release)`, `new Session(task, adapter)`, `replay` or `compile`. Close a directly loaded adapter in `finally`. A custom practice page needs an SDK renderer. CLI builds reject unsupported practice output before executing the module.
+
+`adapter-check` runs five controls on separate instances and checks deterministic resets within each. The reference must pass. Suppressing writes, restoring the initial snapshot at submission, and omitting the final step must fail. Hiding the first evidence field must yield unverified. It exits 0 only when all checks agree. These are host-injected controls. For an optional final step or other valid shortcuts, define your own cases with `runAdapterConformance`.
+
+### Observe a real write or a simulated interruption
+
+| Example | What to verify |
+|---|---|
+| [HTTP + SQLite](examples/http-sqlite-app/) | A local page always reports success. Use HTTP or real Chrome. A separate read-only SQLite connection checks the cart and a trigger records transient checkout. |
+| [Voice interruption](examples/voice-bargein/) | Compare the simulated terminal cursor, saved history and independent order ledger. The faulty version submits twice, then reverses one order. |
 
 ### Protocol
 
-- [JSON Schema 2020-12](src/spec/task.schema.json) defines `taskproof.task.v1`. The parser accepts YAML or JSON, checks references, rejects duplicate IDs and requires a matching bilingual guide for each demonstration step.
-- `fixture` seeds the app. `allowedActions` controls the vocabulary. Each predicate compares one observed JSON value using structural equality. `invariants` apply after reset and every action. `goal` applies on submission. Required fields must be present even before the goal is achieved. Use an explicit null for a known absent value.
-- `reference` and `guide` are authoring data. `outputs` selects practice, regression, guide and walkthrough independently. The [format notes](src/spec/README.md) describe time, storage and diff boundaries.
+- [JSON Schema 2020-12](src/spec/task.schema.json) defines `taskproof.task.v1`. Guide, practice and walkthrough output require bilingual steps and matching anchors.
+- Snapshot rules compare observed JSON values. Goals apply on submission. Invariants and required fields apply at each read. Use null for a known absent value.
+- `events: [role.admin]` forbids that event anywhere in the attempt. Return `observedEvents: [{seq: 1, type: 'role.admin'}, {seq: 2, type: 'role.viewer'}]` from `observe()`. Start with an explicit empty array. Missing, rewritten, truncated or gapped logs prevent a pass. A recorded violation takes priority. See the [format notes](src/spec/README.md).
+
+### GitHub Action
+
+Use a reviewed checkout on a disposable runner. This example depends on the sample cart files in your workspace. For a built-in task, omit `adapter`. External modules run only on trusted pushes and manual dispatches. Keep secrets out of the job and check the code on the selected ref.
+
+```yaml
+name: Grade the cart
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: xixihhhh/taskproof@84d4ef59861f6906ea37aae273257596b725344a
+        id: proof
+        with:
+          task: examples/cart/task.yaml
+          adapter: examples/cart/adapter.mjs
+```
+
+The [composite action](action.yml) runs a bundled CLI. Optional `release` defaults to `fixed-release`. Outputs are `status`, `exit-code` and `junit` (runner-local XML path). The summary contains only verdicts, counts and redacted JUnit. No artifact is uploaded. Codes 1, 2 and 3 block the job, including missing evidence and invalid input. See [GitHub's security guidance](https://docs.github.com/en/actions/reference/security/secure-use).
 
 ### Agent interface
 
-Run `taskproof mcp` as a child process. The stdio server supports the 2025-11-25 initialization handshake and five tools. See the [Skill](skills/taskproof/SKILL.md) for arguments and pinned launch instructions. A new process starts a new attempt.
+Use Node 22.15+ or 24 LTS. Verify [taskproof-0.2.0.tgz](https://github.com/xixihhhh/taskproof/releases/download/v0.2.0/taskproof-0.2.0.tgz) against [SHA256SUMS](https://github.com/xixihhhh/taskproof/releases/download/v0.2.0/SHA256SUMS) before installing. Configure the client to launch `taskproof` with arguments `["mcp"]` over stdio. The [server metadata](server.json) links to these manual installation instructions. Only the host may add a reviewed task and `--adapter` at launch. External actions accept the input keys and scalar types shown by their registered reference actions. The stdio server supports the 2025-11-25 initialization handshake and five tools. See the [Skill](skills/taskproof/SKILL.md) for arguments and pinned launch instructions. A new process starts a new attempt.
 
 | Tool | Scope |
 |---|---|
@@ -126,8 +169,8 @@ Run `taskproof mcp` as a child process. The stdio server supports the 2025-11-25
 
 ## Trust and development
 
-Each CLI execution uses a fresh in-memory SQLite database. Browser exercises use disposable local storage with an explicit memory fallback. The example outbox has no network transport. The lab works offline after the first successful service worker installation. Use the single HTML file for fully disconnected practice.
+Each built-in CLI execution uses a fresh in-memory SQLite database. External adapters own their test data and cleanup. Browser exercises use disposable local storage with an explicit memory fallback. The example outbox has no network transport. The lab works offline after the first successful service worker installation. Use the single HTML file for fully disconnected practice.
 
-Evidence covers observable checkpoints. A process that can replace the grader, modify files or edit browser storage is outside this trust boundary. Do not give an evaluated agent shell access to the trusted host. Read [SECURITY.md](SECURITY.md) and [CONTRIBUTING.md](CONTRIBUTING.md) for verification and extension guidelines.
+Evidence covers the checkpoints and event streams the observer can actually read. An uninstrumented side effect can go unseen. A process that can replace the grader, modify files or edit browser storage is outside this trust boundary. Do not give an evaluated agent shell access to the trusted host. Read [SECURITY.md](SECURITY.md) and [CONTRIBUTING.md](CONTRIBUTING.md) for verification and extension guidelines.
 
 [MIT](LICENSE) · [Discussions](https://github.com/xixihhhh/taskproof/discussions)

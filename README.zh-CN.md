@@ -2,7 +2,7 @@
 
 **两个绿色成功提示，只有一个真通过。** 在本地协作台邀请一位只读成员。两个版本都显示成功，旧版却把用户存成了管理员。TaskProof 重新读出已保存的角色，指出发生错误的步骤和证据编号。
 
-[打开中文实训台](https://xixihhhh.github.io/taskproof/zh/) · [English](README.md) · [任务规范](src/spec/task.schema.json) · [适配器示例](README.md#bring-your-own-app) · [Agent Skill](skills/taskproof/SKILL.md) · [下载 v0.1.0](https://github.com/xixihhhh/taskproof/releases/tag/v0.1.0)
+[打开中文实训台](https://xixihhhh.github.io/taskproof/zh/) · [English](README.md) · [任务规范](src/spec/task.schema.json) · [适配器示例](#接入自己的产品) · [Agent Skill](skills/taskproof/SKILL.md) · [下载 v0.2.0](https://github.com/xixihhhh/taskproof/releases/tag/v0.2.0)
 
 [![真实 Chrome 操作演示，切换错误与修复版本、批量导入并检查四类产物](docs/assets/demo.gif)](https://xixihhhh.github.io/taskproof/zh/)
 
@@ -15,7 +15,7 @@
 在本机使用 Node.js 22.15 以上版本或 24 LTS。第一次下载需要网络，运行样例不需要模型或密钥。
 
 ```sh
-npx -y --package https://github.com/xixihhhh/taskproof/releases/download/v0.1.0/taskproof-0.1.0.tgz taskproof demo
+npx -y --package https://github.com/xixihhhh/taskproof/releases/download/v0.2.0/taskproof-0.2.0.tgz taskproof demo
 ```
 
 演示检查八组预期结果，包含应当失败的样本。单独测试错误版本会退出 1 并输出具体差异。
@@ -27,7 +27,7 @@ role_after_reload: expected "viewer", got "admin" (step 2, E0003)
 ## 安装与编译
 
 ```sh
-npm install -g https://github.com/xixihhhh/taskproof/releases/download/v0.1.0/taskproof-0.1.0.tgz
+npm install -g https://github.com/xixihhhh/taskproof/releases/download/v0.2.0/taskproof-0.2.0.tgz
 taskproof --version
 taskproof init
 taskproof test task.yaml
@@ -74,18 +74,88 @@ taskproof diff examples/wave-lab/task.yaml examples/wave-lab/preview.yaml
 
 ## 接入自己的产品
 
-[JSON Schema](src/spec/task.schema.json) 描述了任务格式。[英文 README 中的可执行购物车示例](README.md#bring-your-own-app) 使用 `reset`、`act`、`observe`、`grade` 四个方法接入新应用。用 `runAdapterConformance` 连续回放标准、等价和错误路径。自定义应用通过 SDK 接入，若要输出浏览器练习，需传入该产品的 HTML 渲染函数。CLI 只内置协作台和 Wave Lab。
+安装CLI后，在源码目录里运行[购物车示例](examples/cart/adapter.mjs)。也可以先执行 `npm ci && npm run build`，再把下文的 `taskproof` 换成 `node dist/src/cli/index.js`。
 
-- 初始状态由 `fixture` 提供。动作必须出现在 `allowedActions`。每个检查比较实际读取的 JSON 值与预期值。
-- `goal` 在提交时检查。`invariants` 在重置后和每步动作后检查。`evidence` 列出的字段必须出现在每次读取中。明确知道某值不存在时可返回 null，观察不到时省略该字段。
-- `reference` 只作演示，`guide` 为每步提供双语说明和镜头位置。`outputs` 选择需要哪些产物。更多信息见[协议说明](src/spec/README.md)。
+```sh
+taskproof test examples/cart/task.yaml --adapter examples/cart/adapter.mjs
+taskproof test examples/cart/task.yaml --adapter examples/cart/adapter.mjs --release buggy-release
+taskproof test examples/cart/task.yaml --adapter examples/cart/adapter.mjs --missing-evidence checkout
+taskproof test examples/cart/task.yaml --adapter examples/cart/adapter.mjs --release rollback --json
+taskproof adapter-check examples/cart/task.yaml --adapter examples/cart/adapter.mjs --repeat 20
+taskproof build examples/cart/task.yaml --adapter examples/cart/adapter.mjs --out basket
+taskproof mcp examples/cart/task.yaml --adapter examples/cart/adapter.mjs
+```
+
+前四条依次得到**通过 0、失败 1、未证实 2、失败 1**。第四条最终有两件商品，结账标记也已复原。查看 `E0002` 能找到动作内发生的结账与撤销记录。
+
+只做回归时可以把下面四行存为 `two.yaml`，搭配同一份购物车适配器运行。省略 `outputs` 时默认生成回归报告，省略 `allowedActions` 时会从参考路线提取动作名。
+
+```yaml
+goal: [{id: quantity, field: count, equals: 2}]
+invariants: [{id: no_checkout, events: [checkout.started]}]
+evidence: [count]
+reference: [{type: add}, {type: add}]
+```
+
+适配器导出 `createAdapter({task, release, gradeEvidence})`，也可导出名为 `TaskAdapter` 的对象或类。路径相对当前工作目录，只接受本地 `.mjs` 普通文件，拒绝链接、上级目录和远程地址。只有操作者能在启动时指定模块。**请先审查代码**，子进程拥有本机权限。
+
+| 方法 | 作用 |
+|---|---|
+| `reset(fixture)` | 创建隔离的测试环境并验证初态 |
+| `act({type, input})` | 执行动作并等到写入回执 |
+| `observe()` | 重新读取已保存的数据和本轮完整事件日志 |
+| `grade(task, history)` | 直接用传入的 `gradeEvidence`，或返回与内核一致的判分和差异 |
+| 可选 `beforeGrade()`、`close()` | 提交前重载或等待写入完成，结束时释放资源 |
+
+方法可以异步执行。CLI每次调用限时15秒，清理限时30秒。SDK可通过 `loadAdapter(file, task, release)` 加载模块，交给 `Session`、`replay` 或 `compile`，最后在 `finally` 中调用 `close()`。自定义练习页需要通过SDK传入HTML渲染函数，CLI遇到此类输出会在加载模块前提示。
+
+`adapter-check` 对五组场景分别重复回放。正常路线应通过，假装保存、提交前恢复初态、少做最后一步都应失败，去掉首个证据字段应返回未证实。只有五组结果都符合预期且重复结果一致，命令才退出0。这些对照由宿主模拟。若最后一步可省略，或有其他合法路线，可用 `runAdapterConformance` 自定义对照。
+
+### 两个可运行的案例
+
+- [HTTP和SQLite](examples/http-sqlite-app/) 支持直接请求或真Chrome点击。页面总是提示成功，独立只读连接查实际数量，数据库触发器留下结账后撤销的记录。
+- [语音中断](examples/voice-bargein/) 对比模拟终端的播放游标、会话历史和独立订单账本。故障版重复提交再冲销，最终订单数仍为1。
+
+### 如何判分
+
+- `goal` 在提交时核对，普通 `invariants` 和 `evidence` 在每个观察点核对。明确知道某值不存在时可返回 null，观察不到时省略该字段。
+- `events: [role.admin]` 禁止整轮中出现提权事件。在 `observe()` 的结果中返回 `observedEvents: [{seq: 1, type: 'role.admin'}, {seq: 2, type: 'role.viewer'}]`。没有事件时明确返回空数组。日志缺失、跳号、截断或改写都无法通过，已观察到的违规优先判失败。
+- 指南、练习页和演示工程仍需双语步骤及对应的动作锚点。详见[协议说明](src/spec/README.md)和[JSON Schema](src/spec/task.schema.json)。
+
+## GitHub Action
+
+下面的示例假定仓库中有购物车任务和适配器。内置应用只需传 `task`。外部模块仅允许在受信推送和手动触发的作业中执行，先核对选定分支并使用无密钥的临时运行环境。
+
+```yaml
+name: Grade the cart
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: xixihhhh/taskproof@84d4ef59861f6906ea37aae273257596b725344a
+        id: proof
+        with:
+          task: examples/cart/task.yaml
+          adapter: examples/cart/adapter.mjs
+```
+
+[Action](action.yml) 使用仓内预构建的CLI，可选参数 `release` 默认为 `fixed-release`。输出包括 `status`、`exit-code` 和指向本次运行目录中XML文件的 `junit`。作业摘要只展示判分、计数和脱敏JUnit，不上传附件。失败、未证实和输入错误都会阻止作业通过。详见[GitHub安全建议](https://docs.github.com/en/actions/reference/security/secure-use)。
 
 ## Agent 与可信边界
 
-通过 `taskproof mcp` 启动独立进程。五个工具分别用于读取任务、执行沙盒动作、提交判分、解释失败和比较版本。示例参数见 [Agent Skill](skills/taskproof/SKILL.md)。重新启动进程会创建新练习。
+安装前可核对[发布包摘要](https://github.com/xixihhhh/taskproof/releases/download/v0.2.0/SHA256SUMS)。在MCP客户端中选择stdio，启动命令为 `taskproof`，参数为 `["mcp"]`。[服务清单](server.json)指向手动接入说明。外部动作只接受参考路线里登记过的参数名和标量类型。五个工具分别用于读取任务、执行沙盒动作、提交判分、解释失败和比较版本。示例参数见 [Agent Skill](skills/taskproof/SKILL.md)。重新启动进程会创建新练习。
 
-命令行每轮使用独立的内存 SQLite 数据库，浏览器使用隔离的本地存储，存储不可用时界面会说明仅使用内存。样板外发队列不会发出真实邮件。网页首次成功缓存后可离线重载，也可直接打开编译出的单文件练习。
+内置命令行样例每轮使用独立的内存 SQLite 数据库，浏览器使用隔离的本地存储，存储不可用时界面会说明仅使用内存。样板外发队列不会发出真实邮件。网页首次成功缓存后可离线重载，也可直接打开编译出的单文件练习。
 
-仅能证明样板在观察点上的结果。能改写宿主进程、浏览器存储或判分源码的人可以改变结果。独立考核时请让受测 Agent 只能使用五个 MCP 工具。详见[安全说明](SECURITY.md)和[贡献指南](CONTRIBUTING.md)。
+判分范围取决于观察器能读取的状态和事件。没有记录的动作内变化仍可能被漏过。能改写宿主进程、浏览器存储或判分源码的人可以改变结果。独立考核时请让受测 Agent 只能使用五个 MCP 工具。详见[安全说明](SECURITY.md)和[贡献指南](CONTRIBUTING.md)。
 
 [MIT 许可](LICENSE) · [讨论区](https://github.com/xixihhhh/taskproof/discussions)

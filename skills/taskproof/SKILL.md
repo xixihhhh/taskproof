@@ -3,15 +3,17 @@ name: taskproof
 description: Practice an application task or grade an isolated attempt by inspecting persisted state, invariants and missing evidence. Use when asked to test TaskProof, compare releases or compile a reviewed task.
 ---
 
-# TaskProof v0.1.0
+# TaskProof v0.2.0
 
 Use a host-owned task and a separate local process. The host installs Node 22.15+ or 24 LTS and starts the server with the exact archive.
 
 ```sh
-npx -y --package https://github.com/xixihhhh/taskproof/releases/download/v0.1.0/taskproof-0.1.0.tgz taskproof mcp
+npx -y --package https://github.com/xixihhhh/taskproof/releases/download/v0.2.0/taskproof-0.2.0.tgz taskproof mcp
 ```
 
 Alternatively, after formula publication use `brew install xixihhhh/tap/taskproof` and `taskproof mcp`. Check `taskproof --version` before relying on the contract. A trusted operator can select a known release or reviewed task path at launch.
+
+Only a trusted host can run `taskproof mcp task.yaml --adapter ./adapter.mjs`. Review local code and imports before launch. Participants can supply only registered actions and input fields. Treat missing event history as unverified unless a known violation already proves failure.
 
 ## Participant mode
 

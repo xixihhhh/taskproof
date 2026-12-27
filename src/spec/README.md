@@ -2,13 +2,26 @@
 
 The [schema](task.schema.json) uses JSON Schema 2020-12. The [authoring example](../../examples/team-console/task.yaml) is YAML. The same fields are accepted as JSON. The parser disallows aliases, duplicate mapping keys, dangerous property names and non-finite numbers. Task source is limited to 512,000 JavaScript string units.
 
+## Regression only
+
+The minimum task below works with the [cart adapter](../../examples/cart/adapter.mjs). Omitting `outputs` selects `[regression]`. You can specify an empty invariant list if there are only final rules.
+
+```yaml
+goal: [{ id: quantity, field: count, equals: 2 }]
+invariants: [{ id: no_checkout, events: [checkout.started] }]
+evidence: [count]
+reference: [{ type: add }, { type: add }]
+```
+
+The parser fills in version v1, ID `regression`, titles equal to the ID, adapter label `external`, an empty fixture and an empty guide. It derives unique allowed action names from the reference. Supply explicit labels to distinguish tasks or add alternate routes. The adapter label never loads executable code. Any output beyond regression requires the full metadata and aligned bilingual guide.
+
 | Field | Contract |
 |---|---|
 | schemaVersion, id, title, adapter | Exact version, stable identity, English and Chinese titles, and a host-selected implementation |
 | fixture | Initial application-specific JSON object passed to reset |
 | allowedActions | Unique action names, never an ordered answer key |
 | goal | Final predicates with a rule ID, observed field and JSON value under equals |
-| invariants | The same predicate shape, checked at every snapshot |
+| invariants | State predicates at each read or rules with an ID and a nonempty array of prohibited event names in `events` |
 | evidence | Required observed field names. Omission and a known null are distinct |
 | reference | Demonstration action array with type and optional scalar input object |
 | guide | One entry per reference action, matching its action type in anchor, with selector, bilingual copy, normalized focus and optional keys |
@@ -18,6 +31,10 @@ The [schema](task.schema.json) uses JSON Schema 2020-12. The [authoring example]
 ## Observation rules
 
 E0001 records reset. Each attempt appends snapshots after actions. The host reads once more at submission and appends a reload snapshot if it differs. Observers should return fresh, JSON-serializable facts. Comparisons sort object keys and retain array order. An unavailable observer or any missing required field prevents a pass. A visible violation takes priority. A trusted adapter's grade must agree with the independent rule evaluation.
+
+For an event invariant, return the entire ordered log as the reserved `observedEvents` property on each `observe()` result. This array is separate from the ordinary `evidence` field names. Use `[]` when the observer can prove the stream is empty. Omit it when the observer is unavailable. Each item has exactly two keys, `seq` (consecutive integers starting at 1) and `type` (a task identifier). The session copies each log to the corresponding evidence entry and compares its prefix at every read. Sequence gaps, rewrites and truncation count as missing evidence.
+
+For example, `{id: never_admin, events: [role.admin]}` fails on `[{seq: 1, type: role.admin}, {seq: 2, type: role.viewer}]` even if the current role is viewer. A repeated receipt is reported once at its first evidence ID. An observed violation remains a failure if a later log disappears. The observer must be able to read the original business events. Snapshot-only applications cannot prove what happened between samples.
 
 The CLI supports 100 actions in a session. The shipped PCM reader expects the example's 44-byte mono, 16-bit PCM header. The CSV importer accepts email,role rows and the optional header, without quoting or additional columns. The outbox action tests a prohibited event locally.
 

@@ -13,12 +13,13 @@ npm run build
 npm test
 npm run demo
 npm run check:package
-npm audit --audit-level=high
+npm audit --audit-level=low
 ```
 
-Commit the regenerated Pages files with their sources. Development scripts use port 4284 only. Optional Chrome checks require Python Playwright and an installed Google Chrome. The script starts an isolated browser with the mock keychain flag, closes it and stops its temporary loopback server. To recapture the GIF and social image, also install FFmpeg.
+Commit the regenerated Pages files and `action/runtime` with their sources. The HTTP demo and offline checks use 127.0.0.1 on port 4314 by default. Set `TASKPROOF_PORT` to another available port for a parallel run. Run the HTTP and Pages checks sequentially on the same port. Chrome checks start a disposable browser with the mock keychain flag and close it at the end. Install Chrome and Python Playwright for both suites. Recapturing the GIF also needs FFmpeg.
 
 ```sh
+npm run check:browser
 python3 -m venv .lab/venv
 .lab/venv/bin/python -m pip install playwright
 .lab/venv/bin/python scripts/browser_smoke.py
@@ -30,7 +31,7 @@ The browser script can also run against the deployed site with `--url https://xi
 
 ## Adapters
 
-Implement reset, act, observe and grade. The [Wave Lab example](examples/wave-lab/adapter.ts) separates bytes, application actions and the public adapter. A custom SDK client supplies its own adapter and, for browser practice, its own renderer. CLI additions require review and explicit registration. Do not change the default grading rules just to admit a new app.
+Implement reset, act, observe and grade. Use the [cart adapter](examples/cart/adapter.mjs) as a starting point. The [HTTP example](examples/http-sqlite-app/) reads an independent database and records side effects. Use `taskproof adapter-check examples/cart/task.yaml --adapter examples/cart/adapter.mjs --repeat 20` for the built-in controls. Put resource cleanup in `close()`. For a custom practice page, supply an SDK renderer.
 
 Provide a runAdapterConformance test with repeated use of the same adapter instance. Report any non-determinism and how a fresh read is obtained. A new comparison category should include a failing counterexample, its expected minimal rebuild set and user-facing documentation.
 
