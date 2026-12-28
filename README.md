@@ -7,7 +7,21 @@
 [![CI](https://github.com/xixihhhh/taskproof/actions/workflows/ci.yml/badge.svg)](https://github.com/xixihhhh/taskproof/actions/workflows/ci.yml)
 [![Security](https://github.com/xixihhhh/taskproof/actions/workflows/security.yml/badge.svg)](https://github.com/xixihhhh/taskproof/actions/workflows/security.yml)
 
+**Try the interactive card without installing** · [English](https://xixihhhh.github.io/taskproof/embed.html#en) · [中文](https://xixihhhh.github.io/taskproof/embed.html#zh). The card replays preset cases only. To verify a real project, connect a [state adapter](#bring-your-own-app).
+
 [![Open the payment challenge. One charge was expected, two were recorded.](docs/embed-preview.svg)](https://xixihhhh.github.io/taskproof/embed.html#en)
+
+## Install and build
+
+> [!WARNING]
+> Do not run <code>npx <strong>taskproof</strong></code> or <code>pip install <strong>taskproof</strong></code>. The bare name on npm and PyPI belongs to third-party projects.
+
+Use `brew install xixihhhh/tap/taskproof` or install the GitHub Release archive with Node.js 22.15+ or 24 LTS.
+
+```sh
+npm install -g https://github.com/xixihhhh/taskproof/releases/download/v0.3.0/taskproof-0.3.0.tgz
+taskproof --version
+```
 
 ## Embed the challenge
 
@@ -71,19 +85,15 @@ The demo checks its expected failures. A normal test against the faulty release 
 role_after_reload: expected "viewer", got "admin" (step 2, E0003)
 ```
 
-## Install and build
+## Build the examples
 
 ```sh
-npm install -g https://github.com/xixihhhh/taskproof/releases/download/v0.3.0/taskproof-0.3.0.tgz
-taskproof --version
 taskproof init
 taskproof test task.yaml
 taskproof build task.yaml --out lab
 taskproof diff buggy-release fixed-release
 taskproof explain lab/regression.json
 ```
-
-Homebrew users can run `brew install xixihhhh/tap/taskproof` once the [tap](https://github.com/xixihhhh/homebrew-tap) publishes the formula. The release archive is the source of truth for v0.3.0.
 
 | Output | Open it |
 |---|---|

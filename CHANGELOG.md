@@ -6,10 +6,13 @@
 - `taskproof build --walkthrough` turns adapter observations into a ScreenForge 0.3+ camera plan with failure zooms, expected and observed values, and source-space masks. Attach a matching recording.
 - Two new SQLite fixtures cover duplicate webhook charges and cross-tenant reads and writes. Try Chrome controls, compensating operations and incomplete evidence.
 
+> [!WARNING]
+> Do not run <code>npx <strong>taskproof</strong></code> or <code>pip install <strong>taskproof</strong></code>. The bare name on npm and PyPI belongs to third-party projects.
+
 Use Node.js 22.15+ or 24 LTS. Verify `taskproof-0.3.0.tgz` against `SHA256SUMS` before installing.
 
 ```sh
-npm install -g ./taskproof-0.3.0.tgz
+npm install -g https://github.com/xixihhhh/taskproof/releases/download/v0.3.0/taskproof-0.3.0.tgz
 taskproof build --embed --walkthrough --out lab
 ```
 
@@ -26,7 +29,7 @@ Give TaskProof one reviewed local adapter and a task. Run the same assignment in
 Use Node.js 22.15+ or 24 LTS. Download `taskproof-0.2.0.tgz` and compare it with `SHA256SUMS`. The external adapter executes trusted code. Use isolated, synthetic fixtures.
 
 ```sh
-npm install -g ./taskproof-0.2.0.tgz
+npm install -g https://github.com/xixihhhh/taskproof/releases/download/v0.2.0/taskproof-0.2.0.tgz
 taskproof demo
 ```
 

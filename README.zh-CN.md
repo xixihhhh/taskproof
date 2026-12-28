@@ -4,7 +4,21 @@
 
 [打开中文实训台](https://xixihhhh.github.io/taskproof/zh/) · [English](README.md) · [任务规范](src/spec/task.schema.json) · [适配器示例](#接入自己的产品) · [Agent Skill](skills/taskproof/SKILL.md) · [下载 v0.3.0](https://github.com/xixihhhh/taskproof/releases/tag/v0.3.0)
 
+**零安装互动演示卡** · [中文](https://xixihhhh.github.io/taskproof/embed.html#zh) · [English](https://xixihhhh.github.io/taskproof/embed.html#en)。卡片只演示预置场景，验证真实项目需接入[状态适配器](#接入自己的产品)。
+
 [![点击体验支付实训。预期只扣款一次，实际账本记录两次。](docs/embed-preview.svg)](https://xixihhhh.github.io/taskproof/embed.html#zh)
+
+## 安装与编译
+
+> [!WARNING]
+> 请勿运行裸命令 <code>npx <strong>taskproof</strong></code> 或 <code>pip install <strong>taskproof</strong></code>。npm 和 PyPI 上的同名包均属于第三方项目。
+
+可用 `brew install xixihhhh/tap/taskproof` 安装。使用 Node.js 22.15+ 或 24 LTS 时，也可以直接安装 GitHub Release 发行包。
+
+```sh
+npm install -g https://github.com/xixihhhh/taskproof/releases/download/v0.3.0/taskproof-0.3.0.tgz
+taskproof --version
+```
 
 ## 嵌入实训卡片
 
@@ -68,19 +82,15 @@ npx -y --package https://github.com/xixihhhh/taskproof/releases/download/v0.3.0/
 role_after_reload: expected "viewer", got "admin" (step 2, E0003)
 ```
 
-## 安装与编译
+## 编译示例
 
 ```sh
-npm install -g https://github.com/xixihhhh/taskproof/releases/download/v0.3.0/taskproof-0.3.0.tgz
-taskproof --version
 taskproof init
 taskproof test task.yaml
 taskproof build task.yaml --out lab
 taskproof diff buggy-release fixed-release
 taskproof explain lab/regression.json
 ```
-
-[Homebrew Tap](https://github.com/xixihhhh/homebrew-tap) 收录配方后可用 `brew install xixihhhh/tap/taskproof`。当前版本以 Release 附件为准。
 
 | 产物 | 用法 |
 |---|---|

@@ -1,5 +1,5 @@
 const PREFIX='taskproof-pwa-'
-const CACHE=PREFIX+'aaebff4309a2d8d8'
+const CACHE=PREFIX+'a5554c9518fd2530'
 const ASSETS=['./','./index.html','./embed.html','./embed-preview.svg','./iframe.html','./zh/','./zh/index.html','./assets/lab.js','./assets/style.css','./manifest.webmanifest','./favicon.svg','./assets/icon-192.png','./assets/icon-512.png','./task.schema.json']
 const scope=self.registration.scope
 self.addEventListener('install',event=>{

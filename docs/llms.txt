@@ -4,10 +4,11 @@
 - [Try the lab](https://xixihhhh.github.io/taskproof/)
 - [中文](https://xixihhhh.github.io/taskproof/zh/)
 - [Task schema](https://xixihhhh.github.io/taskproof/task.schema.json)
-- [Two payment exercises](https://xixihhhh.github.io/taskproof/embed.html)
+- [Preset payment exercises in English](https://xixihhhh.github.io/taskproof/embed.html#en) · [中文](https://xixihhhh.github.io/taskproof/embed.html#zh)
+- [Install from the release archive or Homebrew](https://github.com/xixihhhh/taskproof/blob/main/README.md#install-and-build)
 - [Embed snippet](https://xixihhhh.github.io/taskproof/iframe.html)
 - [Examples](https://github.com/xixihhhh/taskproof/tree/main/examples)
 - [Agent skill](https://github.com/xixihhhh/taskproof/blob/main/skills/taskproof/SKILL.md)
 - [Release](https://github.com/xixihhhh/taskproof/releases/tag/v0.3.0)
 
-Browser runs are isolated fixtures. A walkthrough plan requires a separate screen recording.
+The bare taskproof names on npm and PyPI belong to third parties. Browser cards replay preset cases only. Connect a state adapter to verify your own project. A walkthrough plan requires a separate screen recording.
