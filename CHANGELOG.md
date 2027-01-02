@@ -1,3 +1,9 @@
+# TaskProof v0.3.1 · 2027-01-02
+
+- **Full MCP 2026 Tool Annotations (5/5 tools)**: Added `annotations` (`title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) across all 5 stdio MCP tools (`get_task_brief`, `act_in_sandbox`, `submit_for_grading`, `explain_failure`, `diff_releases`) and added explicit boolean-hint assertions in `tests/mcp.test.ts`.
+- **Official Plugin Directory Manifest & Brand Icon**: Added `.claude-plugin/plugin.json` and a bespoke 512×512 PNG brand icon (`.claude-plugin/icon.png`), passing `claude plugin validate --strict .` with 0 `ICON_MISSING` and 0 `MANIFEST_NOT_FOUND`.
+- Refreshed offline PWA service worker cache revision and embedded docs metadata to `v0.3.1`.
+
 # TaskProof v0.3.0 · 2026-12-27
 
 [Try the payment exercise](https://xixihhhh.github.io/taskproof/embed.html#en) · [中文实训](https://xixihhhh.github.io/taskproof/embed.html#zh)

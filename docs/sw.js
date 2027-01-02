@@ -1,5 +1,5 @@
 const PREFIX='taskproof-pwa-'
-const CACHE=PREFIX+'sw2-15bcec685e981164'
+const CACHE=PREFIX+'sw2-2d3c8ebfdf4af47b'
 const ASSETS=['./','./index.html','./embed.html','./embed-preview.svg','./iframe.html','./zh/','./zh/index.html','./assets/lab.js','./assets/style.css','./manifest.webmanifest','./favicon.svg','./assets/icon-192.png','./assets/icon-512.png','./task.schema.json']
 const scope=self.registration.scope
 const pages=new Set(ASSETS.filter(path=>path.endsWith('/') || path.endsWith('.html')).map(path=>new URL(path,scope).href))

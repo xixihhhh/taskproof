@@ -3,7 +3,7 @@ name: taskproof
 description: Practice an application task or grade an isolated attempt by inspecting persisted state, invariants and missing evidence. Use when asked to test TaskProof, compare releases or compile a reviewed task.
 ---
 
-# TaskProof v0.3.0
+# TaskProof v0.3.1
 
 > [!WARNING]
 > Do not run <code>npx <strong>taskproof</strong></code> or <code>pip install <strong>taskproof</strong></code>. The bare name on npm and PyPI belongs to third-party projects.
@@ -11,7 +11,7 @@ description: Practice an application task or grade an isolated attempt by inspec
 Use a host-owned task and a separate local process. The host installs Node 22.15+ or 24 LTS and starts the server with the exact archive.
 
 ```sh
-npx -y --package https://github.com/xixihhhh/taskproof/releases/download/v0.3.0/taskproof-0.3.0.tgz taskproof mcp
+npx -y --package https://github.com/xixihhhh/taskproof/releases/download/v0.3.1/taskproof-0.3.1.tgz taskproof mcp
 ```
 
 Alternatively, use `brew install xixihhhh/tap/taskproof` and `taskproof mcp`. Check `taskproof --version` before relying on the contract. A trusted operator can select a known release or reviewed task path at launch.

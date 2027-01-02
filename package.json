@@ -1,7 +1,7 @@
 {
   "name": "taskproof",
   "mcpName": "io.github.xixihhhh/taskproof",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Executable software practice, regression and walkthroughs for humans and agents",
   "license": "MIT",
   "author": "xixihhhh",

@@ -1,0 +1,26 @@
+{
+  "name": "taskproof",
+  "version": "0.3.1",
+  "description": "Practice app tasks over stdio, grade saved state, forbidden events and missing evidence deterministically, and build offline evidence walkthroughs with 5 local MCP tools.",
+  "icon": "./.claude-plugin/icon.png",
+  "author": {
+    "name": "xixihhhh",
+    "url": "https://github.com/xixihhhh"
+  },
+  "homepage": "https://xixihhhh.github.io/taskproof/",
+  "repository": "https://github.com/xixihhhh/taskproof",
+  "license": "MIT",
+  "skills": ["./skills/taskproof"],
+  "mcpServers": {
+    "taskproof": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "--package",
+        "https://github.com/xixihhhh/taskproof/releases/download/v0.3.1/taskproof-0.3.1.tgz",
+        "taskproof",
+        "mcp"
+      ]
+    }
+  }
+}

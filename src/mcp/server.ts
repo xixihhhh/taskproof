@@ -10,19 +10,43 @@ function exact(obj: Args, names: string[]) {
   if (Object.keys(obj).some(k=>!names.includes(k))) throw new Error('Unsupported argument')
 }
 const empty = { type:'object', properties:{}, additionalProperties:false }
-const info = { name:'taskproof',version:'0.3.0' }
+const info = { name:'taskproof',version:'0.3.1' }
 const legacy = ['2025-11-25','2025-06-18','2025-03-26','2024-11-05']
 
 export function toolsFor(task: Task) {
   return [
-    {name:'get_task_brief',description:'Read the assignment and action vocabulary. No answers or grading controls.',inputSchema:empty},
-    {name:'act_in_sandbox',description:'Perform one allowed application action in this process.',
+    {
+      name:'get_task_brief',
+      description:'Read the assignment and action vocabulary. No answers or grading controls.',
+      annotations:{ title:'Get Task Brief', readOnlyHint:true, destructiveHint:false, idempotentHint:true, openWorldHint:false },
+      inputSchema:empty
+    },
+    {
+      name:'act_in_sandbox',
+      description:'Perform one allowed application action in this process.',
+      annotations:{ title:'Act in Sandbox', readOnlyHint:false, destructiveHint:false, idempotentHint:false, openWorldHint:false },
       inputSchema:{type:'object',additionalProperties:false,required:['action'],properties:{
         action:{type:'string',enum:task.allowedActions},input:{type:'object',additionalProperties:{type:['string','number','boolean','null']}}
-      }}},
-    {name:'submit_for_grading',description:'Grade the trusted observation history. Takes no participant data.',inputSchema:empty},
-    {name:'explain_failure',description:'Get the most recent grade with evidence and suggested next checks.',inputSchema:empty},
-    {name:'diff_releases',description:'Compare isolated reference runs on the two Team Console releases.',inputSchema:empty}
+      }}
+    },
+    {
+      name:'submit_for_grading',
+      description:'Grade the trusted observation history. Takes no participant data.',
+      annotations:{ title:'Submit for Grading', readOnlyHint:false, destructiveHint:false, idempotentHint:true, openWorldHint:false },
+      inputSchema:empty
+    },
+    {
+      name:'explain_failure',
+      description:'Get the most recent grade with evidence and suggested next checks.',
+      annotations:{ title:'Explain Grading Failure', readOnlyHint:true, destructiveHint:false, idempotentHint:true, openWorldHint:false },
+      inputSchema:empty
+    },
+    {
+      name:'diff_releases',
+      description:'Compare isolated reference runs on the two Team Console releases.',
+      annotations:{ title:'Diff Reference Releases', readOnlyHint:true, destructiveHint:false, idempotentHint:true, openWorldHint:false },
+      inputSchema:empty
+    }
   ]
 }
 function inputFor(task: Task, args: Args, external: boolean): Action {

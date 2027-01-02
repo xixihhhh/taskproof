@@ -40,7 +40,7 @@ for(const lang of ['en','zh']){
   const {title,description}=headings(lang)
   const graph={'@context':'https://schema.org','@graph':[
     {'@type':'SoftwareApplication','@id':site+'#app',name:'TaskProof',url:canonical,description,
-      applicationCategory:'DeveloperApplication',operatingSystem:'Web, macOS, Windows, Linux',softwareVersion:'0.3.0',
+      applicationCategory:'DeveloperApplication',operatingSystem:'Web, macOS, Windows, Linux',softwareVersion:'0.3.1',
       inLanguage:['en','zh-CN'],image:site+'assets/social-preview.png',offers:{'@type':'Offer',price:0,priceCurrency:'USD'}},
     {'@type':'SoftwareSourceCode','@id':site+'#code',name:'TaskProof',codeRepository:repo,
       programmingLanguage:'TypeScript',license:repo+'/blob/main/LICENSE',targetProduct:{'@id':site+'#app'}}
@@ -81,9 +81,9 @@ html:lang(en) #install [lang="zh-CN"],html:lang(zh) #install [lang="en"]{display
 <body>
 <main id="lab">${noScriptPage(lang)}</main>
 <aside class="notes" id="install">
-<div lang="en"><h2>Install TaskProof</h2><p><strong>Do not run <code>npx <b>taskproof</b></code> or <code>pip install <b>taskproof</b></code>.</strong> The bare names on npm and PyPI belong to third parties. Check that the release comes from <code>xixihhhh/taskproof</code>.</p><p>Use the <a href="${repo}/releases/download/v0.3.0/taskproof-0.3.0.tgz">GitHub Release .tgz</a> or <code>brew install xixihhhh/tap/taskproof</code>.</p></div>
+<div lang="en"><h2>Install TaskProof</h2><p><strong>Do not run <code>npx <b>taskproof</b></code> or <code>pip install <b>taskproof</b></code>.</strong> The bare names on npm and PyPI belong to third parties. Check that the release comes from <code>xixihhhh/taskproof</code>.</p><p>Use the <a href="${repo}/releases/download/v0.3.1/taskproof-0.3.1.tgz">GitHub Release .tgz</a> or <code>brew install xixihhhh/tap/taskproof</code>.</p></div>
 <div lang="en"><h2>Try a preset without installing</h2><p>Open the interactive card in <a href="${base}embed.html#en">English</a> or <a href="${base}embed.html#zh">中文</a>. It replays preset cases only. To verify your own project, connect a <a href="${repo}/blob/main/README.md#bring-your-own-app">state adapter</a>.</p></div>
-<div lang="zh-CN"><h2>安装 TaskProof</h2><p><strong>请勿运行裸命令 <code>npx <b>taskproof</b></code> 或 <code>pip install <b>taskproof</b></code>。</strong>npm 和 PyPI 上的同名包均属于第三方项目。安装前请确认发行包来自 <code>xixihhhh/taskproof</code> 仓库。</p><p>请使用 <a href="${repo}/releases/download/v0.3.0/taskproof-0.3.0.tgz">GitHub Release 发行包</a> 或 <code>brew install xixihhhh/tap/taskproof</code>。</p></div>
+<div lang="zh-CN"><h2>安装 TaskProof</h2><p><strong>请勿运行裸命令 <code>npx <b>taskproof</b></code> 或 <code>pip install <b>taskproof</b></code>。</strong>npm 和 PyPI 上的同名包均属于第三方项目。安装前请确认发行包来自 <code>xixihhhh/taskproof</code> 仓库。</p><p>请使用 <a href="${repo}/releases/download/v0.3.1/taskproof-0.3.1.tgz">GitHub Release 发行包</a> 或 <code>brew install xixihhhh/tap/taskproof</code>。</p></div>
 <div lang="zh-CN"><h2>零安装互动演示卡</h2><p><a href="${base}embed.html#zh">中文</a>和<a href="${base}embed.html#en">英文</a>卡片只演示预置场景。验证真实项目需接入<a href="${repo}/blob/main/README.zh-CN.md#接入自己的产品">状态适配器</a>。</p></div>
 </aside>
 <script type="application/json" id="task-data">${data}</script>
@@ -111,7 +111,7 @@ save('llms.txt',`# TaskProof
 - [Embed snippet](${site}iframe.html)
 - [Examples](${repo}/tree/main/examples)
 - [Agent skill](${repo}/blob/main/skills/taskproof/SKILL.md)
-- [Release](${repo}/releases/tag/v0.3.0)
+- [Release](${repo}/releases/tag/v0.3.1)
 
 The bare taskproof names on npm and PyPI belong to third parties. Browser cards replay preset cases only. Connect a state adapter to verify your own project. A walkthrough plan requires a separate screen recording.
 `)

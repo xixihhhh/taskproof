@@ -16,10 +16,18 @@ async function client(which: 'buggy-release'|'fixed-release'|'wave'='fixed-relea
 const action={action:'import_csv',input:{csv:'lee@example.test,viewer'}}
 test('stdio handshake and the exact five tools',async()=>{
   const {rpc}=await client()
-  expect(await rpc({jsonrpc:'2.0',method:'initialize',id:0})).toMatchObject({result:{serverInfo:{name:'taskproof',version:'0.3.0'}}})
+  expect(await rpc({jsonrpc:'2.0',method:'initialize',id:0})).toMatchObject({result:{serverInfo:{name:'taskproof',version:'0.3.1'}}})
   expect(await rpc({jsonrpc:'2.0',method:'notifications/initialized'})).toBeUndefined()
   const tools=JSON.parse(JSON.stringify(await rpc({jsonrpc:'2.0',method:'tools/list',id:2}))).result.tools
   expect(tools.map((t:{name:string})=>t.name)).toEqual(['get_task_brief','act_in_sandbox','submit_for_grading','explain_failure','diff_releases'])
+  for (const tool of tools as Array<{annotations?: {title?: unknown; readOnlyHint?: unknown; destructiveHint?: unknown; idempotentHint?: unknown; openWorldHint?: unknown}}>) {
+    expect(typeof tool.annotations?.title).toBe('string')
+    expect((tool.annotations?.title as string).length).toBeGreaterThan(0)
+    expect(typeof tool.annotations?.readOnlyHint).toBe('boolean')
+    expect(typeof tool.annotations?.destructiveHint).toBe('boolean')
+    expect(typeof tool.annotations?.idempotentHint).toBe('boolean')
+    expect(typeof tool.annotations?.openWorldHint).toBe('boolean')
+  }
 })
 test('brief discloses neither reference path nor grade source',async()=>{
   const {call}=await client()

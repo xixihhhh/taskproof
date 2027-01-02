@@ -13,7 +13,7 @@ import { loadAdapter } from '../core/adapter-loader.js'
 import { checkAdapter } from '../core/adapter-check.js'
 import { serve } from '../mcp/server.js'
 
-const version='0.3.0'
+const version='0.3.1'
 const examples = { 'team-console':'team-console/task.yaml','wave-lab':'wave-lab/task.yaml','preview':'wave-lab/preview.yaml' }
 const usage = `TaskProof v${version}  ·  Executable practice for humans and AI agents
 Usage: taskproof <command> [task.yaml] [options]
